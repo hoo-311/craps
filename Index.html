@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, " />
+  <title>Cotai VIP Craps Mobile v4 — Mobile Edition v2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --felt-emerald: #073b2c;
+      --felt-dark: #04251b;
+      --macau-crimson: #7f121b;
+      --macau-gold: #e5b84b;
+      --macau-gold-light: #fae094;
+      --macau-gold-dark: #9c7420;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #031510;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .font-vip {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Mobile v2: safe areas, reachable controls and legible chips */
+    body { padding-bottom: env(safe-area-inset-bottom); }
+    button:focus-visible, .bet-zone:focus-visible { outline: 2px solid #fae094; outline-offset: 2px; }
+    .bet-zone { min-width: 0; }
+    .bet-zone .chip-stack { min-width: 30px; height: 30px; font-size: 9px; }
+    footer { position: sticky; bottom: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+    @media (max-width: 370px) {
+      .selector-chip { width: 37px; height: 37px; font-size: 9px; }
+      header { gap: 5px; }
+      header .font-vip { letter-spacing: 0; }
+      .dice-stage { transform: scale(.8); margin: -4px; }
+      .bet-zone { font-size: 10px; }
+      #btnKeepComeOutWin { max-width: 86px; }
+    }
+    @media (max-height: 650px) { main { overflow: visible; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+    /* Luxurious Macau Emerald & Gold Felt Pattern */
+    .macau-felt {
+      background-color: var(--felt-emerald);
+      background-image:
+        radial-gradient(circle at 50% 25%, rgba(16, 110, 82, 0.45) 0%, rgba(4, 37, 27, 0.92) 85%),
+        repeating-linear-gradient(45deg, rgba(229, 184, 75, 0.03) 0px, rgba(229, 184, 75, 0.03) 2px, transparent 2px, transparent 10px),
+        repeating-linear-gradient(-45deg, rgba(229, 184, 75, 0.03) 0px, rgba(229, 184, 75, 0.03) 2px, transparent 2px, transparent 10px);
+    }
+
+    /* Gold Foil Text & Borders */
+    .gold-border {
+      border: 1.5px solid rgba(229, 184, 75, 0.55);
+      box-shadow: inset 0 0 10px rgba(229, 184, 75, 0.08);
+    }
+
+    .gold-border-bright {
+      border: 1.5px solid var(--macau-gold);
+      box-shadow: 0 0 12px rgba(229, 184, 75, 0.25), inset 0 0 8px rgba(229, 184, 75, 0.15);
+    }
+
+    .gold-text {
+      background: linear-gradient(180deg, #fff3c4 0%, #e5b84b 55%, #b58424 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Bet Zones */
+    .bet-zone {
+      position: relative;
+      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .bet-zone:active {
+      transform: scale(0.97);
+    }
+    .bet-zone.point-active {
+      background: linear-gradient(180deg, rgba(229, 184, 75, 0.22) 0%, rgba(127, 18, 27, 0.35) 100%);
+      border-color: #fae094 !important;
+      box-shadow: 0 0 14px rgba(229, 184, 75, 0.45);
+    }
+    .bet-zone.disabled-zone {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .bet-zone.win-flash {
+      animation: zoneWinFlash 0.75s ease-out;
+    }
+    @keyframes zoneWinFlash {
+      0% { background-color: rgba(250, 224, 148, 0.65); }
+      100% { background-color: transparent; }
+    }
+
+    /* Casino Chip Stack Badge */
+    .chip-stack {
+      position: absolute;
+      z-index: 15;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 5px;
+      border-radius: 9999px;
+      font-weight: 800;
+      font-size: 10px;
+      letter-spacing: -0.02em;
+      color: #fff;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.65), 0 5px 10px rgba(0,0,0,0.5);
+      border: 2.5px dashed rgba(255,255,255,0.85);
+      pointer-events: none;
+      animation: chipDrop 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes chipDrop {
+      0% { transform: scale(1.45) translateY(-6px); opacity: 0.6; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .chip-50   { background: radial-gradient(circle at 30% 30%, #1d4ed8, #1e3a8a); border-color: #93c5fd; }
+    .chip-100  { background: radial-gradient(circle at 30% 30%, #334155, #0f172a); border-color: #cbd5e1; }
+    .chip-300  { background: radial-gradient(circle at 30% 30%, #991b1b, #450a0a); border-color: #fca5a5; }
+    .chip-500  { background: radial-gradient(circle at 30% 30%, #6b21a8, #3b0764); border-color: #e9d5ff; }
+    .chip-1000 { background: radial-gradient(circle at 30% 30%, #d97706, #78350f); border-color: #fef08a; }
+    .chip-5000 { background: radial-gradient(circle at 30% 30%, #047857, #022c22); border-color: #6ee7b7; }
+
+    /* Temporary OFF Bet Visual State */
+    .bet-zone.bet-temp-off {
+      opacity: 0.72;
+      border-style: dashed !important;
+    }
+    .bet-zone.bet-temp-off .chip-stack {
+      filter: grayscale(0.45) brightness(0.85);
+    }
+    .off-pill-badge {
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      background: linear-gradient(180deg, #1e293b 0%, #090d16 100%);
+      color: #f8fafc;
+      border: 1.5px solid #94a3b8;
+      border-radius: 9999px;
+      padding: 0 5px;
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      line-height: 13px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .indiv-off-btn {
+      position: absolute;
+      top: -6px;
+      left: -4px;
+      z-index: 22;
+      min-width: 24px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 9999px;
+      font-size: 7.5px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+    .indiv-off-btn:active {
+      transform: scale(0.9);
+    }
+
+    /* Selector Chip Buttons */
+    .selector-chip {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 10px;
+      border: 2.5px dashed rgba(255,255,255,0.85);
+      box-shadow: 0 4px 0 rgba(0,0,0,0.6), 0 6px 12px rgba(0,0,0,0.45);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+      flex-shrink: 0;
+    }
+    @media (min-width: 380px) {
+      .selector-chip {
+        width: 46px;
+        height: 46px;
+        font-size: 11px;
+      }
+    }
+    .selector-chip.selected {
+      transform: translateY(-6px) scale(1.08);
+      box-shadow: 0 8px 0 rgba(0,0,0,0.65), 0 0 16px rgba(250, 224, 148, 0.85);
+      outline: 2px solid #fae094;
+      outline-offset: 2px;
+    }
+
+    /* 3D CSS Dice Scene */
+    .dice-stage {
+      perspective: 600px;
+      width: 44px;
+      height: 44px;
+    }
+    .cube {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cube.rolling {
+      animation: diceTumble 0.65s infinite linear;
+    }
+    @keyframes diceTumble {
+      0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg) translateY(0px); }
+      25%  { transform: rotateX(190deg) rotateY(120deg) rotateZ(60deg) translateY(-14px); }
+      50%  { transform: rotateX(360deg) rotateY(260deg) rotateZ(180deg) translateY(0px); }
+      75%  { transform: rotateX(520deg) rotateY(400deg) rotateZ(290deg) translateY(-10px); }
+      100% { transform: rotateX(720deg) rotateY(540deg) rotateZ(360deg) translateY(0px); }
+    }
+
+    .cube-face {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      background: radial-gradient(circle at 30% 30%, #ffffff 0%, #f1f5f9 75%, #cbd5e1 100%);
+      border: 1.5px solid #94a3b8;
+      box-shadow: inset 0 0 6px rgba(0,0,0,0.18);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 5px;
+      gap: 2px;
+    }
+    .pip {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #1e293b;
+      align-self: center;
+      justify-self: center;
+      box-shadow: inset 0 1px 1px rgba(0,0,0,0.5);
+    }
+    /* Traditional Chinese/Macau Dice Red Pips on 1 and 4 */
+    .pip.red-pip {
+      background-color: #b91c1c;
+      width: 9px;
+      height: 9px;
+    }
+
+    .face-1 { transform: rotateY(0deg) translateZ(22px); }
+    .face-2 { transform: rotateY(90deg) translateZ(22px); }
+    .face-3 { transform: rotateX(90deg) translateZ(22px); }
+    .face-4 { transform: rotateX(-90deg) translateZ(22px); }
+    .face-5 { transform: rotateY(-90deg) translateZ(22px); }
+    .face-6 { transform: rotateY(180deg) translateZ(22px); }
+
+    /* ON / OFF Puck */
+    .puck {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.65);
+    }
+    .puck-off {
+      background: radial-gradient(circle at 30% 30%, #334155, #090d16);
+      color: #e2e8f0;
+      border: 2px solid #94a3b8;
+    }
+    .puck-on {
+      background: radial-gradient(circle at 30% 30%, #ffffff, #e2e8f0);
+      color: #7f121b;
+      border: 2.5px solid #e5b84b;
+      box-shadow: 0 0 12px rgba(229, 184, 75, 0.8), 0 3px 6px rgba(0,0,0,0.65);
+    }
+
+    /* Custom Scrollbar for History */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="macau-felt select-none">
+
+  <!-- TOP VIP HEADER BAR -->
+  <header class="w-full bg-gradient-to-r from-[#3a070c] via-[#5c0d14] to-[#3a070c] border-b border-[#e5b84b]/60 px-3 py-2 flex items-center justify-between shadow-lg z-30">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-full bg-[#04251b] border border-[#e5b84b] flex items-center justify-center text-[#e5b84b] font-vip font-bold text-sm shadow">
+        澳
+      </div>
+      <div>
+        <h1 class="font-vip font-extrabold text-xs sm:text-sm tracking-wider gold-text leading-tight">COTAI VIP CRAPS</h1>
+        <p class="text-[9px] text-amber-200/80 font-semibold tracking-wider uppercase">Macau • $300 Min</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <!-- Keep Bet on Come-Out Win Toggle -->
+      <button id="btnKeepComeOutWin" aria-label="Keep Bets on Come-Out Win" class="px-2 py-1.5 rounded-lg bg-black/45 border border-amber-400/50 text-amber-200/85 text-[10px] sm:text-xs font-extrabold tracking-wide hover:bg-black/65 active:scale-95 transition flex items-center gap-1 shadow">
+        <span id="dotKeepWin" class="w-2 h-2 rounded-full bg-slate-500"></span>
+        <span id="labelKeepWin">KEEP WIN: OFF</span>
+      </button>
+
+      <!-- Sound Toggle -->
+      <button id="btnSound" aria-label="Toggle Sound" class="p-2 rounded-lg bg-black/35 border border-[#e5b84b]/40 text-amber-200 hover:bg-black/50 active:scale-95 transition">
+        <svg id="iconSoundOn" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+        </svg>
+        <svg id="iconSoundOff" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+        </svg>
+      </button>
+
+      <!-- Rules & Payouts Drawer Button -->
+      <button id="btnRules" class="px-2.5 py-1.5 rounded-lg bg-black/35 border border-[#e5b84b]/50 text-amber-200 text-xs font-semibold hover:bg-black/50 active:scale-95 transition flex items-center gap-1">
+        <span>Rules</span>
+        <span class="w-3.5 h-3.5 rounded-full bg-[#e5b84b] text-[#3a070c] font-bold text-[10px] flex items-center justify-center">?</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- STATUS, BANKROLL, PUCK & DICE ARENA -->
+  <section class="w-full max-w-lg mx-auto px-2.5 pt-2 pb-1.5">
+    <!-- Bankroll & Active Bet Strip -->
+    <div class="grid grid-cols-3 gap-1.5 bg-black/40 rounded-xl p-2 gold-border mb-2">
+      <div class="flex flex-col">
+        <span class="text-[9px] uppercase tracking-wider text-emerald-200/70 font-semibold">Bankroll (HKD)</span>
+        <div class="flex items-center gap-1">
+          <span id="bankrollDisplay" class="text-sm sm:text-base font-extrabold text-amber-300">$10,000</span>
+          <button id="btnRebuy" class="hidden text-[9px] bg-rose-700 hover:bg-rose-600 text-white px-1.5 py-0.5 rounded font-bold uppercase animate-pulse">Reload</button>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center justify-center border-x border-[#e5b84b]/25">
+        <span class="text-[9px] uppercase tracking-wider text-emerald-200/70 font-semibold">Total Wager</span>
+        <span id="totalBetDisplay" class="text-sm sm:text-base font-extrabold text-white">$0</span>
+      </div>
+
+      <div class="flex flex-col items-end">
+        <span class="text-[9px] uppercase tracking-wider text-emerald-200/70 font-semibold">Last Win</span>
+        <span id="lastWinDisplay" class="text-sm sm:text-base font-extrabold text-emerald-400">$0</span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-4 gap-1.5 mb-2" aria-label="Session statistics">
+      <div class="bg-black/35 rounded-lg border border-amber-500/25 p-1.5 text-center"><div class="text-[9px] text-emerald-200/80">EQUITY</div><div id="equityDisplay" class="text-xs font-bold text-white">$10,000</div></div>
+      <div class="bg-black/35 rounded-lg border border-amber-500/25 p-1.5 text-center"><div class="text-[9px] text-emerald-200/80">POINT CYCLE P/L</div><div id="profitDisplay" class="text-xs font-bold text-white">$0</div></div>
+      <div class="bg-black/35 rounded-lg border border-amber-500/25 p-1.5 text-center"><div class="text-[9px] text-emerald-200/80">ROLLS</div><div id="rollCountDisplay" class="text-xs font-bold text-white">0</div></div>
+      <button id="btnSession" class="bg-black/35 rounded-lg border border-amber-500/40 p-1.5 text-center text-[10px] font-bold text-amber-200">STATS / RESET</button>
+    </div>
+
+    <!-- Dice Arena + Puck + Roll History -->
+    <div class="bg-gradient-to-b from-[#04241a] to-[#021710] rounded-xl p-2.5 gold-border-bright flex items-center justify-between gap-2 relative overflow-hidden">
+      <!-- Subtle Macau Lattice Corner Accent -->
+      <div class="absolute -right-4 -bottom-4 w-16 h-16 border border-[#e5b84b]/15 rotate-45 pointer-events-none"></div>
+
+      <!-- Puck & Game Phase -->
+      <div class="flex items-center gap-2 min-w-[96px]">
+        <div id="puckIndicator" class="puck puck-off">OFF</div>
+        <div class="flex flex-col">
+          <span id="phaseLabel" class="text-[10px] font-bold uppercase tracking-wider text-amber-300">COME-OUT</span>
+          <span id="pointSubtitle" class="text-[11px] text-emerald-100/90 font-semibold">Establish Point</span>
+          <span id="shooterLabel" class="text-[9px] text-amber-200/90 font-bold">OTHER SHOOTER</span>
+        </div>
+      </div>
+
+      <!-- 3D Dice Pair -->
+      <div class="flex items-center gap-3 py-0.5">
+        <div class="dice-stage">
+          <div id="die1" class="cube">
+            <div class="cube-face face-1"><span></span><span></span><span></span><span></span><span class="pip red-pip"></span><span></span><span></span><span></span><span></span></div>
+            <div class="cube-face face-2"><span class="pip"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="pip"></span></div>
+            <div class="cube-face face-3"><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span></div>
+            <div class="cube-face face-4"><span class="pip red-pip"></span><span></span><span class="pip red-pip"></span><span></span><span></span><span></span><span class="pip red-pip"></span><span></span><span class="pip red-pip"></span></div>
+            <div class="cube-face face-5"><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span></div>
+            <div class="cube-face face-6"><span class="pip"></span><span></span><span class="pip"></span><span class="pip"></span><span></span><span class="pip"></span><span class="pip"></span><span></span><span class="pip"></span></div>
+          </div>
+        </div>
+        <div class="dice-stage">
+          <div id="die2" class="cube">
+            <div class="cube-face face-1"><span></span><span></span><span></span><span></span><span class="pip red-pip"></span><span></span><span></span><span></span><span></span></div>
+            <div class="cube-face face-2"><span class="pip"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="pip"></span></div>
+            <div class="cube-face face-3"><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span></div>
+            <div class="cube-face face-4"><span class="pip red-pip"></span><span></span><span class="pip red-pip"></span><span></span><span></span><span></span><span class="pip red-pip"></span><span></span><span class="pip red-pip"></span></div>
+            <div class="cube-face face-5"><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span></div>
+            <div class="cube-face face-6"><span class="pip"></span><span></span><span class="pip"></span><span class="pip"></span><span></span><span class="pip"></span><span class="pip"></span><span></span><span class="pip"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Roll Result & Recent History -->
+      <div class="flex flex-col items-end min-w-[92px]">
+        <div class="flex items-center gap-1">
+          <span class="text-[10px] text-emerald-200/75 uppercase">Roll:</span>
+          <span id="lastRollTotal" class="text-base font-black text-amber-300 leading-none">—</span>
+        </div>
+        <div id="rollHistoryStrip" class="flex items-center gap-1 mt-1.5 max-w-[98px] overflow-x-auto no-scrollbar">
+          <span class="text-[9px] text-emerald-300/50 italic">No rolls yet</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dynamic Dealer Banner / Toast Message -->
+    <div id="dealerBanner" class="mt-1.5 px-3 py-1.5 rounded-lg bg-[#5c0d14]/85 border border-[#e5b84b]/50 text-center text-xs font-semibold text-amber-100 shadow transition-all">
+      Welcome! Roll with no Pass/Don't Pass bet as OTHER SHOOTER, even without any wager.
+    </div>
+  </section>
+
+
+  <!-- Live camera: processing stays on-device; no frames uploaded -->
+  <section id="cameraPanel" class="hidden w-full max-w-lg mx-auto px-2 pb-2">
+    <div class="rounded-xl border border-amber-400/70 bg-[#04251b] p-3 space-y-2">
+      <div class="flex justify-between items-center"><strong class="text-amber-300 text-sm">LIVE DICE CAMERA · BETA</strong><button id="cameraClose" class="text-amber-200 border rounded px-2">✕</button></div>
+      <div class="relative"><video id="cameraVideo" autoplay muted playsinline class="w-full rounded-lg bg-black" style="max-height:260px;object-fit:contain"></video><canvas id="cameraOverlay" class="absolute inset-0 w-full h-full pointer-events-none"></canvas></div>
+      <p id="cameraStatus" class="text-xs text-amber-100" aria-live="polite">Camera off</p>
+      <div class="flex flex-wrap gap-2 text-xs"><button id="cameraStart" class="rounded bg-emerald-700 px-3 py-2">START CAMERA</button><button id="cameraStop" class="rounded bg-slate-700 px-3 py-2">STOP</button><button id="cameraArm" class="rounded bg-amber-700 px-3 py-2">RE-ARM</button></div>
+      <p class="text-[11px] text-emerald-100">Keep two dice separated on a plain surface, viewed from above. Camera detects red dice and white top pips. Auto-settlement requires a new movement followed by a stable high-confidence reading. Review every result. Not suitable for real-money settlement.</p>
+      <div class="grid grid-cols-2 gap-2"><label class="text-xs">Die 1 <select id="cameraDie1" class="w-full bg-[#103f30] rounded p-2"></select></label><label class="text-xs">Die 2 <select id="cameraDie2" class="w-full bg-[#103f30] rounded p-2"></select></label></div>
+      <div class="flex gap-2"><button id="cameraApply" class="flex-1 bg-amber-500 text-black rounded p-2 font-bold text-xs">APPLY MANUAL RESULT</button><button id="cameraUndo" class="bg-slate-700 rounded p-2 text-xs">UNDO LAST CAMERA ROLL</button></div>
+      <p class="text-[11px] text-amber-200">Manual correction before settlement: choose dice and APPLY. Undo is available for the most recent camera settlement, before any subsequent betting or rolls.</p>
+    </div>
+  </section>
+
+  <!-- MAIN CRAPS BETTING TABLE (MOBILE-OPTIMIZED PORTRAIT LAYOUT) -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-2.5 pb-2 flex flex-col gap-2 overflow-y-auto">
+
+    <!-- 1. BUY (4 & 10) & PLACE (5, 6, 8, 9) BETS ROW -->
+    <div class="bg-black/25 rounded-xl p-1.5 gold-border">
+      <div class="flex items-center justify-between px-1 mb-1">
+        <span class="text-[10px] font-vip font-bold tracking-wider text-amber-300">BUY 4/10 & PLACE <span class="font-sans font-normal text-emerald-200/75">(Min $300)</span></span>
+        <span class="text-[9px] text-amber-200/80">Tap <strong class="text-white">ON/OFF</strong> tag to protect</span>
+      </div>
+      <div class="grid grid-cols-6 gap-1">
+        <!-- Box 4 (Auto-Buy 2:1 minus 5% vig) -->
+        <div data-bet="place4" class="bet-zone rounded-lg bg-gradient-to-b from-[#083f2f] to-[#04291e] border border-amber-400/70 py-1.5 px-1 flex flex-col items-center justify-between min-h-[64px]">
+          <span class="px-1 rounded bg-amber-400/20 border border-amber-300/60 text-[8px] text-amber-300 font-extrabold tracking-tighter leading-tight">BUY 2:1</span>
+          <span class="font-vip text-lg font-extrabold text-white leading-none">4</span>
+          <span class="text-[7.5px] text-amber-200/90 font-semibold">-5% VIG</span>
+        </div>
+        <!-- Box 5 -->
+        <div data-bet="place5" class="bet-zone rounded-lg bg-[#053325] border border-[#e5b84b]/45 py-1.5 px-1 flex flex-col items-center justify-between min-h-[64px]">
+          <span class="text-[9px] text-amber-300/90 font-bold">7:5</span>
+          <span class="font-vip text-lg font-extrabold text-white leading-none">5</span>
+          <span class="text-[8px] text-emerald-200/70">PLACE</span>
+        </div>
+        <!-- Box 6 -->
+        <div data-bet="place6" class="bet-zone rounded-lg bg-[#053325] border border-[#e5b84b]/45 py-1.5 px-1 flex flex-col items-center justify-between min-h-[64px]">
+          <span class="text-[9px] text-amber-300/90 font-bold">7:6</span>
+          <span class="font-vip text-lg font-extrabold text-amber-200 leading-none">SIX</span>
+          <span class="text-[8px] text-emerald-200/70">PLACE</span>
+        </div>
+        <!-- Box 8 -->
+        <div data-bet="place8" class="bet-zone rounded-lg bg-[#053325] border border-[#e5b84b]/45 py-1.5 px-1 flex flex-col items-center justify-between min-h-[64px]">
+          <span class="text-[9px] text-amber-300/90 font-bold">7:6</span>
+          <span class="font-vip text-lg font-extrabold text-amber-200 leading-none">8</span>
+          <span class="text-[8px] text-emerald-200/70">PLACE</span>
+        </div>
+        <!-- Box 9 -->
+        <div data-bet="place9" class="bet-zone rounded-lg bg-[#053325] border border-[#e5b84b]/45 py-1.5 px-1 flex flex-col items-center justify-between min-h-[64px]">
+          <span class="text-[9px] text-amber-300/90 font-bold">7:5</span>
+          <span class="font-vip text-lg font-extrabold text-amber-200 leading-none">NINE</span>
+          <span class="text-[8px] text-emerald-200/70">PLACE</span>
+        </div>
+        <!-- Box 10 (Auto-Buy 2:1 minus 5% vig) -->
+        <div data-bet="place10" class="bet-zone rounded-lg bg-gradient-to-b from-[#083f2f] to-[#04291e] border border-amber-400/70 py-1.5 px-1 flex flex-col items-center justify-between min-h-[64px]">
+          <span class="px-1 rounded bg-amber-400/20 border border-amber-300/60 text-[8px] text-amber-300 font-extrabold tracking-tighter leading-tight">BUY 2:1</span>
+          <span class="font-vip text-lg font-extrabold text-white leading-none">10</span>
+          <span class="text-[7.5px] text-amber-200/90 font-semibold">-5% VIG</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. COME & DON'T COME + CENTER PROPS -->
+    <div class="grid grid-cols-12 gap-1.5">
+      <!-- Left: Come & Don't Come -->
+      <div class="col-span-6 flex flex-col gap-1.5">
+        <div data-bet="come" class="bet-zone flex-1 rounded-xl bg-[#063c2c] border border-[#e5b84b]/55 p-2 flex flex-col items-center justify-center min-h-[54px]">
+          <span class="font-vip font-extrabold text-base tracking-widest text-rose-400 drop-shadow">COME</span>
+          <span id="comePointSub" class="text-[9px] text-emerald-100/80 font-medium">1:1 • Point Roll Only</span>
+        </div>
+        <div data-bet="dontCome" class="bet-zone flex-1 rounded-xl bg-[#052e22] border border-[#e5b84b]/45 p-2 flex flex-col items-center justify-center min-h-[48px]">
+          <span class="font-vip font-bold text-xs tracking-wider text-amber-200">DON'T COME <span class="text-rose-400">BAR 12</span></span>
+          <span id="dontComePointSub" class="text-[9px] text-emerald-200/70">1:1 • Point Roll Only</span>
+        </div>
+      </div>
+
+      <!-- Right: Center Proposition Bets (Macau Crimson VIP Box) -->
+      <div class="col-span-6 bg-gradient-to-b from-[#4f0b12] to-[#32060b] rounded-xl p-1.5 border border-[#e5b84b]/65 flex flex-col justify-between">
+        <div class="text-center text-[9px] font-vip font-bold tracking-wider text-amber-300 mb-1">PROPOSITION BETS (MIN $50)</div>
+        <!-- Any 7 -->
+        <div data-bet="any7" class="bet-zone rounded-lg bg-black/35 border border-[#e5b84b]/45 py-1.5 px-2 flex items-center justify-between mb-1">
+          <span class="font-vip font-extrabold text-xs text-rose-300">ANY SEVEN</span>
+          <span class="text-[10px] font-bold text-amber-300">4 TO 1</span>
+        </div>
+        <!-- Yo 11 & Any Craps -->
+        <div class="grid grid-cols-2 gap-1 mb-1">
+          <div data-bet="yo11" class="bet-zone rounded-lg bg-black/35 border border-[#e5b84b]/40 py-1.5 px-1 flex flex-col items-center justify-center">
+            <span class="font-vip font-extrabold text-xs text-amber-200">YO (11)</span>
+            <span class="text-[9px] font-bold text-amber-400">15:1</span>
+          </div>
+          <div data-bet="anyCraps" class="bet-zone rounded-lg bg-black/35 border border-[#e5b84b]/40 py-1.5 px-1 flex flex-col items-center justify-center">
+            <span class="font-vip font-extrabold text-[11px] text-amber-200">CRAPS</span>
+            <span class="text-[9px] font-bold text-amber-400">7:1</span>
+          </div>
+        </div>
+        <!-- Hardways (Multi-roll until 7 or easy) -->
+        <div class="grid grid-cols-2 gap-1">
+          <div data-bet="hard6" class="bet-zone rounded-lg bg-black/35 border border-[#e5b84b]/35 py-1 px-1 flex flex-col items-center justify-center">
+            <span class="text-[10px] font-bold text-white">HARD 6 <span class="text-amber-300 text-[9px]">9:1</span></span>
+          </div>
+          <div data-bet="hard8" class="bet-zone rounded-lg bg-black/35 border border-[#e5b84b]/35 py-1 px-1 flex flex-col items-center justify-center">
+            <span class="text-[10px] font-bold text-white">HARD 8 <span class="text-amber-300 text-[9px]">9:1</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. FIELD BET (ONE-ROLL) -->
+    <div data-bet="field" class="bet-zone rounded-xl bg-gradient-to-r from-[#042d21] via-[#084735] to-[#042d21] border border-[#e5b84b]/65 py-2 px-3 flex flex-col items-center justify-center min-h-[58px]">
+      <div class="flex items-center justify-center gap-2 sm:gap-3 font-vip font-extrabold text-sm sm:text-base tracking-wide">
+        <span class="px-1.5 py-0.5 rounded bg-[#7f121b] border border-amber-300 text-amber-300 text-xs">2 (2X)</span>
+        <span class="text-white">3</span>
+        <span class="text-white">4</span>
+        <span class="text-amber-300 text-xs tracking-widest">• FIELD •</span>
+        <span class="text-white">9</span>
+        <span class="text-white">10</span>
+        <span class="text-white">11</span>
+        <span class="px-1.5 py-0.5 rounded bg-[#7f121b] border border-amber-300 text-amber-300 text-xs">12 (2X)</span>
+      </div>
+      <span class="text-[9px] text-emerald-200/80 mt-0.5">Pays 1:1 on 3,4,9,10,11 • Double (2X) on 2 & 12</span>
+    </div>
+
+    <!-- 4. DON'T PASS LINE -->
+    <div data-bet="dontPass" class="bet-zone rounded-xl bg-[#052b20] border border-[#e5b84b]/55 py-2 px-3 flex items-center justify-between min-h-[46px]">
+      <div class="flex items-center gap-2">
+        <span class="font-vip font-extrabold text-xs sm:text-sm tracking-wider text-amber-200">DON'T PASS BAR</span>
+        <span class="px-1.5 py-0.5 rounded bg-black/50 border border-amber-300/60 text-amber-300 font-bold text-[10px]">12</span>
+      </div>
+      <span id="dontPassSub" class="text-[10px] text-emerald-200/85 font-semibold">COME-OUT • 2 OR 3 WINS (BAR 12)</span>
+    </div>
+
+    <!-- 5. PASS LINE + FREE ODDS -->
+    <div class="grid grid-cols-12 gap-1.5">
+      <div data-bet="passLine" class="col-span-8 bet-zone rounded-xl bg-gradient-to-r from-[#5c0d14] via-[#7f121b] to-[#5c0d14] border-2 border-[#e5b84b] py-2.5 px-3 flex flex-col items-center justify-center min-h-[58px] shadow-md text-center">
+        <span class="font-vip font-extrabold text-base sm:text-lg tracking-[0.18em] gold-text leading-none">PASS LINE</span>
+        <span id="passLineSub" class="text-[9.5px] sm:text-[10px] text-amber-100/95 font-semibold tracking-wide mt-1">COME-OUT ROLL • 7 OR 11 WINS</span>
+      </div>
+
+      <!-- Pass Line Free Odds (Unlocked once Point is ON) -->
+      <div data-bet="passOdds" id="passOddsZone" class="col-span-4 bet-zone disabled-zone rounded-xl bg-[#053325] border border-[#e5b84b]/60 py-2 px-1.5 flex flex-col items-center justify-center min-h-[58px] text-center">
+        <span class="font-vip font-bold text-[11px] text-amber-300 leading-tight">FREE ODDS</span>
+        <span id="oddsPayoutHint" class="text-[8.5px] text-emerald-200/85 mt-0.5 leading-tight font-medium">LOCKED UNTIL POINT SET</span>
+      </div>
+    </div>
+
+  </main>
+
+  <div class="w-full max-w-lg mx-auto px-3 pb-2"><button id="cameraToggle" class="w-full border border-amber-400 rounded-lg bg-[#5c0d14] text-amber-200 py-2 text-xs font-bold">📷 LIVE CAMERA · REAL DICE (BETA)</button></div>
+  <!-- BOTTOM CHIP SELECTOR & ACTION DECK -->
+  <footer class="w-full bg-gradient-to-t from-[#020e0a] via-[#041d15] to-[#062b20] border-t border-[#e5b84b]/60 px-2 pt-2 pb-3 shadow-2xl z-30">
+    <div class="max-w-lg mx-auto flex flex-col gap-2">
+      <!-- Chip Denominations ($50, $100, $300, $500, $1K, $5K) -->
+      <div class="flex items-center justify-between gap-1 px-0.5">
+        <span class="text-[9px] font-semibold uppercase tracking-wider text-amber-200/80 shrink-0">Chips:</span>
+        <div class="flex items-center justify-end gap-1.5 sm:gap-2">
+          <button data-chip="50" class="selector-chip chip-50" aria-label="$50 Chip">$50</button>
+          <button data-chip="100" class="selector-chip chip-100" aria-label="$100 Chip">$100</button>
+          <button data-chip="300" class="selector-chip chip-300 selected" aria-label="$300 Chip">$300</button>
+          <button data-chip="500" class="selector-chip chip-500" aria-label="$500 Chip">$500</button>
+          <button data-chip="1000" class="selector-chip chip-1000" aria-label="$1000 Chip">$1K</button>
+          <button data-chip="5000" class="selector-chip chip-5000" aria-label="$5000 Chip">$5K</button>
+        </div>
+      </div>
+
+      <!-- Control Buttons Row -->
+      <div class="grid grid-cols-12 gap-1 items-center mt-0.5">
+        <button id="btnRemoveChip" aria-pressed="false" class="col-span-12 py-2 rounded-xl bg-slate-900 border border-amber-500/60 text-amber-200 text-xs font-bold">− REMOVE CHIP: OFF (tap to enable, then tap a bet)</button>
+        <button id="btnUndo" class="col-span-2 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold active:scale-95 transition">
+          Undo
+        </button>
+        <button id="btnClear" class="col-span-2 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-rose-300 text-[11px] font-bold active:scale-95 transition">
+          Clear
+        </button>
+        <button id="btnRebet" class="col-span-2 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-amber-500/40 text-amber-200 text-[11px] font-bold active:scale-95 transition">
+          Rebet
+        </button>
+        <button id="btnDouble" class="col-span-1 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-amber-500/40 text-amber-200 text-[11px] font-bold active:scale-95 transition">
+          2x
+        </button>
+        <!-- Global Temp Off Bets Toggle next to Roll Dice -->
+        <button id="btnToggleAllOff" aria-label="Toggle Working or Temp Off Bets" class="col-span-2 py-2.5 px-1 rounded-xl bg-emerald-950/90 border border-emerald-400/70 text-emerald-200 text-[9.5px] sm:text-[10px] font-extrabold tracking-tight hover:bg-emerald-900/90 active:scale-95 transition flex flex-col items-center justify-center leading-none gap-0.5 shadow">
+          <span id="dotAllOff" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="labelAllOff">BETS: ON</span>
+        </button>
+        <button id="btnRoll" class="col-span-3 py-2.5 px-1 rounded-xl bg-gradient-to-b from-[#fae094] via-[#e5b84b] to-[#b58424] text-[#2b0508] font-vip font-extrabold text-xs sm:text-sm tracking-wide shadow-lg shadow-amber-500/20 border border-amber-100 active:scale-95 transition">
+          ROLL
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <div id="sessionModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Session statistics">
+    <div class="w-full max-w-md rounded-2xl border border-amber-500 bg-[#04251b] p-4 shadow-2xl space-y-3">
+      <div class="flex justify-between items-center"><h2 class="font-vip text-amber-300 font-bold">SESSION DASHBOARD</h2><button id="btnCloseSession" class="text-amber-200 text-xl px-2" aria-label="Close statistics">×</button></div>
+      <div id="sessionDetails" class="text-sm text-emerald-100 leading-7"></div>
+      <p class="text-xs text-amber-200/75">Equity = available bankroll + chips still on the table. Point cycle P/L resets at the next roll after a seven-out only; making the Point does not reset it. Point hits only count 4/5/6/8/9/10 rolled while the puck was ON. Results are virtual and do not predict future dice rolls.</p>
+      <div class="rounded-xl border border-amber-500/40 bg-black/30 p-3 space-y-2">
+        <div class="text-sm font-bold text-amber-300">CONTROLLED SEVEN-OUT · TEST MODE</div>
+        <p class="text-xs text-emerald-100/80">Choose how many qualifying Point-ON rolls (4/5/6/8/9/10) occur before the next Seven-Out. The following throw will be 7. Other results and come-out rolls do not count. This mode intentionally changes dice outcomes; it is not a fair simulation.</p>
+        <div class="flex gap-2">
+          <select id="sevenTarget" aria-label="Qualifying rolls before seven-out" class="flex-1 min-w-0 bg-[#082d22] text-amber-100 border border-amber-500/60 rounded-lg p-2 text-sm">
+            <option>5</option><option>10</option><option>15</option><option>20</option><option>25</option><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option value="random">RANDOM (5–80)</option>
+          </select>
+          <button id="btnSevenTarget" class="rounded-lg bg-amber-500 text-[#241108] font-bold text-sm px-4 py-2">ARM</button>
+        </div>
+        <div id="sevenTargetStatus" class="text-xs text-emerald-100" aria-live="polite">FAIR RANDOM MODE · Not armed.</div>
+      </div>
+      <div class="grid grid-cols-2 gap-2"><button id="btnResetSession" class="rounded-lg bg-rose-900 border border-rose-500 py-3 text-sm font-bold">RESET SESSION</button><button id="btnCloseSession2" class="rounded-lg bg-amber-500 text-[#241108] py-3 text-sm font-bold">CONTINUE</button></div>
+    </div>
+  </div>
+
+  <!-- RULES & PAYOUTS MODAL DRAWER -->
+  <div id="rulesModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[#04251b] border-t-2 sm:border-2 border-[#e5b84b] rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[85dvh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-[#4a0910] to-[#7f121b] px-4 py-3 flex items-center justify-between border-b border-[#e5b84b]/60">
+        <h2 class="font-vip font-bold text-base gold-text">COTAI VIP RULES & PAYOUTS</h2>
+        <button id="btnCloseRules" class="w-7 h-7 rounded-full bg-black/40 text-amber-200 font-bold flex items-center justify-center hover:bg-black/60">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-xs text-emerald-50/90 leading-relaxed">
+        <div class="bg-black/35 p-3 rounded-xl border border-[#e5b84b]/40">
+          <h3 class="font-vip font-bold text-amber-300 text-sm mb-1">4. Temporary "OFF THE BET" Protection</h3>
+          <ul class="list-disc pl-4 space-y-1">
+            <li><strong>Global Toggle (BETS: ON / TEMP OFF):</strong> Tap the top bar toggle anytime to temporarily turn <strong>OFF</strong> all non-contract bets (Buy 4/10, Place 5/6/8/9, Free Odds, and Hardways).</li>
+            <li><strong>Individual ON/OFF Tag:</strong> Once a Buy, Place, Hardway, or Free Odds bet is placed, tap its small top-left <strong>ON/OFF</strong> badge to protect just that single number.</li>
+            <li><strong>Protected State:</strong> Bets marked <strong>OFF</strong> cannot lose on a 7-Out (and will not pay if their number rolls) until switched back to <strong>ON</strong>. Contract bets (Pass Line, Don't Pass, Come, Don't Come) always remain working per casino rules.</li>
+          </ul>
+        </div>
+
+        <div class="bg-black/35 p-3 rounded-xl border border-[#e5b84b]/40">
+          <h3 class="font-vip font-bold text-amber-300 text-sm mb-1">5. Buy 4/10, Place, Come & Prop Payouts</h3>
+          <ul class="list-disc pl-4 space-y-1">
+            <li><strong>Pass Line:</strong> Wins even money on <strong>7 or 11</strong>. Loses on Craps (<strong>2, 3, 12</strong>). Any other number (4, 5, 6, 8, 9, 10) becomes the <strong>POINT</strong>.</li>
+            <li><strong>Don't Pass:</strong> Wins on <strong>2 or 3</strong>. Pushes (ties) on <strong>12</strong>. Loses on 7 or 11.</li>
+          </ul>
+        </div>
+
+        <div class="bg-black/35 p-3 rounded-xl border border-[#e5b84b]/40">
+          <h3 class="font-vip font-bold text-amber-300 text-sm mb-1">3. Point Phase (Puck is ON)</h3>
+          <ul class="list-disc pl-4 space-y-1">
+            <li>Roll the <strong>POINT</strong> again before a <strong>7</strong> to win Pass Line! Rolling a <strong>7</strong> ("Seven-Out") loses Pass Line and wins Don't Pass.</li>
+            <li><strong>Free Odds (True Odds):</strong> Once Point is ON, back your Pass Line with Free Odds (pays <strong>2:1</strong> on 4/10, <strong>3:2</strong> on 5/9, <strong>6:5</strong> on 6/8).</li>
+          </ul>
+        </div>
+
+        <div class="bg-black/35 p-3 rounded-xl border border-[#e5b84b]/40">
+          <h3 class="font-vip font-bold text-amber-300 text-sm mb-1">4. Buy 4/10, Place, Come & Prop Payouts</h3>
+          <ul class="list-disc pl-4 space-y-1">
+            <li><strong>Auto-Buy 4 & 10 (Active when Puck is ON):</strong> Automatically booked as Buy bets paying true <strong>2:1</strong> odds minus a <strong>5% vig</strong> on wins (e.g. $300 wins $600 − $15 vig = $585 net).</li>
+            <li><strong>Place Bets (Active when Puck is ON):</strong> 6 & 8 pay <strong>7:6</strong> • 5 & 9 pay <strong>7:5</strong>.</li>
+            <li><strong>Come / Don't Come:</strong> Works like a personal Pass/Don't Pass bet during the Point phase.</li>
+            <li><strong>Field (1 Roll):</strong> 3, 4, 9, 10, 11 pay <strong>1:1</strong> • 2 & 12 pay <strong>2:1 (2X)</strong>.</li>
+            <li><strong>Center Props & Craps (Min $50):</strong> Any 7 pays <strong>4:1</strong> • Yo (11) pays <strong>15:1</strong> • Any Craps pays <strong>7:1</strong> • Hard 6/8 pay <strong>9:1</strong>.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="p-3 bg-black/40 border-t border-[#e5b84b]/40">
+        <button id="btnConfirmRules" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#e5b84b] to-[#b58424] text-[#2b0508] font-vip font-extrabold text-xs tracking-wider">BACK TO VIP TABLE</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * COTAI VIP CRAPS ($300 HKD MIN)
+     * Complete single-file Macau casino craps engine with Web Audio API sound synthesis,
+     * authentic come-out/point rules, come/don't come point tracking, free odds, and 3D dice.
+     */
+    (() => {
+      // --- CONSTANTS & CONFIGURATION ---
+      const MIN_BET = 300;
+      const PROP_MIN_BET = 50;
+      const PROP_BETS = ['any7', 'yo11', 'anyCraps', 'hard6', 'hard8'];
+      const MAX_BET = 50000;
+      const STARTING_BANKROLL = 10000;
+
+      // Non-contract bets eligible for temporary "OFF THE BET" protection
+      const TOGGLEABLE_OFF_BETS = [
+        'place4', 'place5', 'place6', 'place8', 'place9', 'place10',
+        'hard6', 'hard8', 'passOdds'
+      ];
+
+      // Exact 3D CSS rotation angles for each die face (1-6)
+      const FACE_ROTATIONS = {
+        1: 'rotateX(0deg) rotateY(0deg)',
+        2: 'rotateX(0deg) rotateY(-90deg)',
+        3: 'rotateX(-90deg) rotateY(0deg)',
+        4: 'rotateX(90deg) rotateY(0deg)',
+        5: 'rotateX(0deg) rotateY(90deg)',
+        6: 'rotateX(0deg) rotateY(180deg)'
+      };
+
+      // --- WEB AUDIO SYNTHESIZER ---
+      class CasinoAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+          } catch (e) {
+            // Ignore audio context blocks on restricted mobile webviews
+          }
+        }
+        playChip() {
+          if (this.muted) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            // Crisp ceramic/clay chip clink
+            [2400, 3850].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, now + i * 0.015);
+              osc.frequency.exponentialRampToValueAtTime(freq * 0.7, now + 0.06 + i * 0.015);
+              gain.gain.setValueAtTime(0.14, now + i * 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065 + i * 0.015);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.015);
+              osc.stop(now + 0.07 + i * 0.015);
+            });
+          } catch (e) {}
+        }
+        playError() {
+          if (this.muted) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(155, now);
+            osc.frequency.linearRampToValueAtTime(115, now + 0.18);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.21);
+          } catch (e) {}
+        }
+        playDiceRoll() {
+          if (this.muted) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            // Multi-bounce wooden/felt dice rattle
+            const bounces = [0, 0.09, 0.17, 0.26, 0.36, 0.48, 0.60];
+            bounces.forEach((offset, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'square';
+              const baseFreq = 260 + (idx % 3) * 85;
+              osc.frequency.setValueAtTime(baseFreq, now + offset);
+              osc.frequency.exponentialRampToValueAtTime(90, now + offset + 0.045);
+              const vol = Math.max(0.03, 0.14 - idx * 0.015);
+              gain.gain.setValueAtTime(vol, now + offset);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.05);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + offset);
+              osc.stop(now + offset + 0.055);
+            });
+          } catch (e) {}
+        }
+        playWin() {
+          if (this.muted) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            // Luxurious Macau golden chime arpeggio
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now + i * 0.07);
+              gain.gain.setValueAtTime(0.16, now + i * 0.07);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.35);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.07);
+              osc.stop(now + i * 0.07 + 0.36);
+            });
+          } catch (e) {}
+        }
+      }
+
+      const audio = new CasinoAudio();
+
+      // --- GAME STATE ---
+      const state = {
+        bankroll: STARTING_BANKROLL,
+        selectedChip: 300,
+        point: null, // null = OFF (Come-Out), 4/5/6/8/9/10 = ON (Point Phase)
+        comePoint: null, // Active point for Come bet
+        dontComePoint: null, // Active point for Don't Come bet
+        isRolling: false,
+        lastWin: 0,
+        rollHistory: [],
+        keepComeOutWin: false, // Option to keep winning bets up on the table if overall win on Come-Out roll
+        allBetsOff: false, // Global temporary OFF switch for non-contract bets
+        individualOff: {}, // Per-spot temporary OFF overrides (e.g., { place6: true })
+        bets: {
+          passLine: 0,
+          passOdds: 0,
+          dontPass: 0,
+          come: 0,
+          dontCome: 0,
+          field: 0,
+          place4: 0,
+          place5: 0,
+          place6: 0,
+          place8: 0,
+          place9: 0,
+          place10: 0,
+          any7: 0,
+          yo11: 0,
+          anyCraps: 0,
+          hard6: 0,
+          hard8: 0
+        },
+        betHistoryStack: [], // For Undo during current placement phase
+        rollCount: 0,
+        sevenTarget: null, // Controlled test-mode target; null = fair random
+        sevenTargetStart: 0,
+        cycleBaseline: STARTING_BANKROLL,
+        resetPnlOnNextRoll: false,
+        removeChipMode: false,
+        startingBankroll: STARTING_BANKROLL,
+        lastRollBetsSnapshot: null // For Rebet
+      };
+
+      // Restore saved play state, validating keys and values before use.
+      const STORAGE_KEY = 'cotai-vip-craps-mobile-v3';
+      function restoreSession() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+          if (!saved || saved.version !== 2) return;
+          if (!Number.isFinite(saved.bankroll) || saved.bankroll < 0) return;
+          state.bankroll = saved.bankroll;
+          state.startingBankroll = Number.isFinite(saved.startingBankroll) && saved.startingBankroll >= STARTING_BANKROLL ? saved.startingBankroll : STARTING_BANKROLL;
+          state.point = [null,4,5,6,8,9,10].includes(saved.point) ? saved.point : null;
+          state.comePoint = [null,4,5,6,8,9,10].includes(saved.comePoint) ? saved.comePoint : null;
+          state.dontComePoint = [null,4,5,6,8,9,10].includes(saved.dontComePoint) ? saved.dontComePoint : null;
+          Object.keys(state.bets).forEach(k => {
+            const v = saved.bets?.[k];
+            state.bets[k] = Number.isFinite(v) && v >= 0 && v <= MAX_BET ? v : 0;
+          });
+          state.cycleBaseline = Number.isFinite(saved.cycleBaseline) ? saved.cycleBaseline : state.startingBankroll;
+          state.resetPnlOnNextRoll = !!saved.resetPnlOnNextRoll;
+          state.rollCount = Number.isSafeInteger(saved.rollCount) && saved.rollCount >= 0 ? saved.rollCount : 0;
+          state.sevenTarget = [5,10,15,20,25,30,40,50,60,70,80].includes(saved.sevenTarget) ? saved.sevenTarget : null;
+          state.sevenTargetStart = Number.isSafeInteger(saved.sevenTargetStart) && saved.sevenTargetStart >= 0 ? saved.sevenTargetStart : 0;
+          state.rollHistory = Array.isArray(saved.rollHistory) ? saved.rollHistory.filter(n => Number.isInteger(n) && n >= 2 && n <= 12).slice(0,100) : [];
+          state.selectedChip = [50,100,300,500,1000,5000].includes(saved.selectedChip) ? saved.selectedChip : 300;
+          state.lastWin = Number.isFinite(saved.lastWin) ? saved.lastWin : 0;
+          state.keepComeOutWin = !!saved.keepComeOutWin;
+          state.allBetsOff = !!saved.allBetsOff;
+          state.individualOff = Object.fromEntries(TOGGLEABLE_OFF_BETS.map(k => [k, !!saved.individualOff?.[k]]));
+          state.lastRollBetsSnapshot = saved.lastRollBetsSnapshot && typeof saved.lastRollBetsSnapshot === 'object' ? saved.lastRollBetsSnapshot : null;
+        } catch (e) { /* Storage may be disabled for local files. */ }
+      }
+      function saveSession() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          version: 2, bankroll: state.bankroll, startingBankroll: state.startingBankroll, point: state.point, comePoint: state.comePoint,
+          dontComePoint: state.dontComePoint, bets: state.bets, rollCount: state.rollCount, sevenTarget: state.sevenTarget, sevenTargetStart: state.sevenTargetStart, cycleBaseline: state.cycleBaseline, resetPnlOnNextRoll: state.resetPnlOnNextRoll,
+          rollHistory: state.rollHistory, selectedChip: state.selectedChip, lastWin: state.lastWin,
+          keepComeOutWin: state.keepComeOutWin, allBetsOff: state.allBetsOff,
+          individualOff: state.individualOff, lastRollBetsSnapshot: state.lastRollBetsSnapshot
+        })); } catch (e) { /* No storage access */ }
+      }
+      restoreSession();
+
+      // --- DOM ELEMENTS ---
+      const el = {
+        bankroll: document.getElementById('bankrollDisplay'),
+        totalBet: document.getElementById('totalBetDisplay'),
+        lastWin: document.getElementById('lastWinDisplay'),
+        puck: document.getElementById('puckIndicator'),
+        phaseLabel: document.getElementById('phaseLabel'),
+        pointSub: document.getElementById('pointSubtitle'),
+        die1: document.getElementById('die1'),
+        die2: document.getElementById('die2'),
+        lastRollTotal: document.getElementById('lastRollTotal'),
+        historyStrip: document.getElementById('rollHistoryStrip'),
+        banner: document.getElementById('dealerBanner'),
+        passLineSub: document.getElementById('passLineSub'),
+        dontPassSub: document.getElementById('dontPassSub'),
+        passOddsZone: document.getElementById('passOddsZone'),
+        oddsHint: document.getElementById('oddsPayoutHint'),
+        comeSub: document.getElementById('comePointSub'),
+        dontComeSub: document.getElementById('dontComePointSub'),
+        btnRebuy: document.getElementById('btnRebuy'),
+        btnRoll: document.getElementById('btnRoll'),
+        btnUndo: document.getElementById('btnUndo'),
+        btnClear: document.getElementById('btnClear'),
+        btnRebet: document.getElementById('btnRebet'),
+        btnDouble: document.getElementById('btnDouble'),
+        btnToggleAllOff: document.getElementById('btnToggleAllOff'),
+        dotAllOff: document.getElementById('dotAllOff'),
+        labelAllOff: document.getElementById('labelAllOff'),
+        btnKeepComeOutWin: document.getElementById('btnKeepComeOutWin'),
+        dotKeepWin: document.getElementById('dotKeepWin'),
+        labelKeepWin: document.getElementById('labelKeepWin'),
+        btnSound: document.getElementById('btnSound'),
+        iconSoundOn: document.getElementById('iconSoundOn'),
+        iconSoundOff: document.getElementById('iconSoundOff'),
+        rulesModal: document.getElementById('rulesModal'),
+        btnRules: document.getElementById('btnRules'),
+        btnCloseRules: document.getElementById('btnCloseRules'),
+        btnConfirmRules: document.getElementById('btnConfirmRules')
+      };
+
+      // --- HELPER FUNCTIONS ---
+      function formatMoney(amount) {
+        return '$' + Math.round(amount).toLocaleString('en-US');
+      }
+
+      function formatChipShort(amount) {
+        if (amount >= 1000) {
+          const k = amount / 1000;
+          return '$' + (Number.isInteger(k) ? k : k.toFixed(1)) + 'K';
+        }
+        return '$' + amount;
+      }
+
+      function getChipColorClass(amount) {
+        if (amount >= 5000) return 'chip-5000';
+        if (amount >= 1000) return 'chip-1000';
+        if (amount >= 500) return 'chip-500';
+        if (amount >= 300) return 'chip-300';
+        if (amount >= 100) return 'chip-100';
+        return 'chip-50';
+      }
+
+      function getTotalWager() {
+        return Object.values(state.bets).reduce((sum, val) => sum + val, 0);
+      }
+
+      function isBetCurrentlyOff(betKey) {
+        if (!TOGGLEABLE_OFF_BETS.includes(betKey)) return false;
+        return Boolean(state.allBetsOff || state.individualOff[betKey]);
+      }
+
+      function toggleIndividualBetOff(betKey) {
+        if (state.isRolling) return;
+        if (!TOGGLEABLE_OFF_BETS.includes(betKey) || (state.bets[betKey] || 0) <= 0) return;
+
+        if (state.allBetsOff) {
+          state.allBetsOff = false;
+          TOGGLEABLE_OFF_BETS.forEach(k => {
+            if (k !== betKey && (state.bets[k] || 0) > 0) {
+              state.individualOff[k] = true;
+            }
+          });
+          state.individualOff[betKey] = false;
+        } else {
+          state.individualOff[betKey] = !state.individualOff[betKey];
+        }
+
+        audio.playChip();
+        const isNowOff = isBetCurrentlyOff(betKey);
+        setBanner(
+          isNowOff
+            ? `<strong>${formatBetName(betKey)}</strong> is now <strong>TEMP OFF</strong> (protected on next roll).`
+            : `<strong>${formatBetName(betKey)}</strong> is now <strong>ON (Working)</strong>.`,
+          'neutral'
+        );
+        renderUI();
+      }
+
+      function setBanner(htmlText, tone = 'neutral') {
+        el.banner.innerHTML = htmlText;
+        el.banner.classList.remove(
+          'bg-[#5c0d14]/85', 'border-[#e5b84b]/50',
+          'bg-emerald-900/90', 'border-emerald-400',
+          'bg-rose-950/95', 'border-rose-500'
+        );
+        if (tone === 'win') {
+          el.banner.classList.add('bg-emerald-900/90', 'border-emerald-400');
+        } else if (tone === 'loss' || tone === 'error') {
+          el.banner.classList.add('bg-rose-950/95', 'border-rose-500');
+        } else {
+          el.banner.classList.add('bg-[#5c0d14]/85', 'border-[#e5b84b]/50');
+        }
+      }
+
+      // Toggle global temporary OFF state for all non-contract bets
+      function toggleAllBetsOff() {
+        if (state.isRolling) return;
+        state.allBetsOff = !state.allBetsOff;
+        if (!state.allBetsOff) {
+          state.individualOff = {};
+        }
+        audio.playChip();
+        if (state.allBetsOff) {
+          setBanner('<strong>TEMP OFF ACTIVE</strong> — Buy/Place, Free Odds & Hardways are protected on the next roll.', 'neutral');
+        } else {
+          setBanner('<strong>BETS WORKING (ON)</strong> — All active Place/Buy, Odds & Hardways are live!', 'neutral');
+        }
+        renderUI();
+      }
+
+      // Toggle option to keep winning bets on the table if overall win during Come-Out stage
+      function toggleKeepComeOutWin() {
+        if (state.isRolling) return;
+        state.keepComeOutWin = !state.keepComeOutWin;
+        audio.playChip();
+        if (state.keepComeOutWin) {
+          setBanner('<strong>KEEP COME-OUT WIN: ON</strong> — Winning bets stay up on the layout if you win overall on a Come-Out roll!', 'neutral');
+        } else {
+          setBanner('<strong>KEEP COME-OUT WIN: OFF</strong> — Winning Come-Out bets return stake + profit to your bankroll.', 'neutral');
+        }
+        renderUI();
+      }
+
+      function isContractBet(betKey) {
+        if (state.point !== null && (betKey === 'passLine' || betKey === 'dontPass')) return true;
+        if (state.comePoint !== null && betKey === 'come') return true;
+        if (state.dontComePoint !== null && betKey === 'dontCome') return true;
+        return false;
+      }
+
+      // --- BET PLACEMENT & VALIDATION ---
+      function placeBet(betKey) {
+        if (state.isRolling) return;
+
+        if (betKey === 'passOdds' && state.point === null) {
+          audio.playError();
+          setBanner('Free Odds unlock only after a Point is ON (4, 5, 6, 8, 9, or 10).', 'error');
+          return;
+        }
+        if (betKey === 'passOdds' && state.bets.passLine < MIN_BET) {
+          audio.playError();
+          setBanner('Place at least $300 on the Pass Line before adding Free Odds.', 'error');
+          return;
+        }
+        if ((betKey === 'come' || betKey === 'dontCome') && state.point === null) {
+          audio.playError();
+          setBanner('Come / Don\'t Come bets are only available after the Point is ON.', 'error');
+          return;
+        }
+        if (betKey === 'come' && state.comePoint !== null) {
+          audio.playError();
+          setBanner(`Your Come bet is already working on Point ${state.comePoint}.`, 'error');
+          return;
+        }
+        if (betKey === 'dontCome' && state.dontComePoint !== null) {
+          audio.playError();
+          setBanner(`Your Don't Come bet is already working on Point ${state.dontComePoint}.`, 'error');
+          return;
+        }
+
+        const chipVal = state.selectedChip;
+        if (state.bankroll < chipVal) {
+          audio.playError();
+          setBanner(`Insufficient bankroll for ${formatMoney(chipVal)} chip. Tap Reload or choose a smaller chip.`, 'error');
+          return;
+        }
+
+        const currentAmt = state.bets[betKey] || 0;
+        if (currentAmt + chipVal > MAX_BET) {
+          audio.playError();
+          setBanner(`Maximum table limit per spot is ${formatMoney(MAX_BET)}.`, 'error');
+          return;
+        }
+
+        state.bankroll -= chipVal;
+        state.bets[betKey] = currentAmt + chipVal;
+        state.betHistoryStack.push({ betKey, amount: chipVal });
+        audio.playChip();
+
+        const newTotal = state.bets[betKey];
+        if (betKey === 'passOdds') {
+          setBanner(`Added ${formatMoney(chipVal)} to Free Odds (Total: ${formatMoney(newTotal)}).`, 'neutral');
+        } else if (betKey === 'place4' || betKey === 'place10') {
+          const buyNum = betKey === 'place4' ? '4' : '10';
+          if (newTotal < MIN_BET) {
+            setBanner(`Auto-Buy ${buyNum}: ${formatMoney(newTotal)} / $300 min (Pays 2:1 minus 5% win vig).`, 'neutral');
+          } else {
+            setBanner(`Auto-Buy ${buyNum} booked for ${formatMoney(newTotal)} (Pays 2:1 minus 5% win vig)!`, 'neutral');
+          }
+        } else if (PROP_BETS.includes(betKey)) {
+          setBanner(`Placed ${formatMoney(chipVal)} on ${formatBetName(betKey)} (Total: ${formatMoney(newTotal)} • $50 min).`, 'neutral');
+        } else if (newTotal < MIN_BET) {
+          setBanner(`Placed ${formatMoney(chipVal)} on ${formatBetName(betKey)} (${formatMoney(newTotal)} / $300 table min).`, 'neutral');
+        } else {
+          setBanner(`Placed ${formatMoney(chipVal)} on ${formatBetName(betKey)} (Total: ${formatMoney(newTotal)}).`, 'neutral');
+        }
+
+        renderUI();
+      }
+
+      function formatBetName(key) {
+        const names = {
+          passLine: 'Pass Line',
+          passOdds: 'Free Odds',
+          dontPass: "Don't Pass",
+          come: 'Come',
+          dontCome: "Don't Come",
+          field: 'Field',
+          place4: 'Buy 4 (2:1)',
+          place5: 'Place 5',
+          place6: 'Place 6',
+          place8: 'Place 8',
+          place9: 'Place 9',
+          place10: 'Buy 10 (2:1)',
+          any7: 'Any Seven',
+          yo11: 'Yo (11)',
+          anyCraps: 'Any Craps',
+          hard6: 'Hard 6',
+          hard8: 'Hard 8'
+        };
+        return names[key] || key;
+      }
+
+      function validateTableMinimums() {
+        const total = getTotalWager();
+        if (total === 0) {
+          // Spectator mode: another player is shooting; allow observing without a wager.
+          return { valid: true };
+        }
+
+        for (const [key, amt] of Object.entries(state.bets)) {
+          if (amt > 0 && key !== 'passOdds') {
+            const spotMin = PROP_BETS.includes(key) ? PROP_MIN_BET : MIN_BET;
+            if (amt < spotMin) {
+              return {
+                valid: false,
+                reason: `<strong>${formatBetName(key)}</strong> is ${formatMoney(amt)} — minimum is <strong>${formatMoney(spotMin)}</strong>.`
+              };
+            }
+          }
+        }
+
+        const hasMainAction =
+          state.bets.passLine >= MIN_BET ||
+          state.bets.dontPass >= MIN_BET ||
+          state.bets.come >= MIN_BET ||
+          state.bets.dontCome >= MIN_BET ||
+          state.bets.field >= MIN_BET ||
+          state.bets.place4 >= MIN_BET ||
+          state.bets.place5 >= MIN_BET ||
+          state.bets.place6 >= MIN_BET ||
+          state.bets.place8 >= MIN_BET ||
+          state.bets.place9 >= MIN_BET ||
+          state.bets.place10 >= MIN_BET ||
+          state.bets.any7 >= PROP_MIN_BET ||
+          state.bets.yo11 >= PROP_MIN_BET ||
+          state.bets.anyCraps >= PROP_MIN_BET ||
+          state.bets.hard6 >= PROP_MIN_BET ||
+          state.bets.hard8 >= PROP_MIN_BET;
+
+        if (!hasMainAction) {
+          return { valid: false, reason: 'Minimum wager of <strong>$300</strong> ($50 on Craps/Props) required before rolling.' };
+        }
+
+        return { valid: true };
+      }
+
+      // --- RENDER UI & CHIP STACKS ---
+      function renderUI() {
+        document.getElementById('shooterLabel').textContent = (state.bets.passLine > 0 || state.bets.dontPass > 0) ? 'YOU ARE SHOOTER' : 'OTHER SHOOTER';
+        el.bankroll.textContent = formatMoney(state.bankroll);
+        el.totalBet.textContent = formatMoney(getTotalWager());
+        el.lastWin.textContent = formatMoney(state.lastWin);
+        const equity = state.bankroll + getTotalWager();
+        const pnl = equity - state.cycleBaseline;
+        document.getElementById('equityDisplay').textContent = formatMoney(equity);
+        const profitEl = document.getElementById('profitDisplay');
+        profitEl.textContent = (pnl > 0 ? '+' : pnl < 0 ? '−' : '') + formatMoney(Math.abs(pnl));
+        profitEl.className = 'text-xs font-bold ' + (pnl > 0 ? 'text-emerald-400' : pnl < 0 ? 'text-rose-400' : 'text-white');
+        document.getElementById('rollCountDisplay').textContent = String(state.rollCount);
+        const removeButton = document.getElementById('btnRemoveChip');
+        removeButton.setAttribute('aria-pressed', String(state.removeChipMode));
+        removeButton.textContent = state.removeChipMode ? '− REMOVE CHIP: ON — tap a bet to remove selected chip' : '− REMOVE CHIP: OFF (tap to enable, then tap a bet)';
+        removeButton.classList.toggle('bg-rose-900', state.removeChipMode);
+        document.querySelectorAll('.selector-chip').forEach(btn => btn.classList.toggle('selected', Number(btn.dataset.chip) === state.selectedChip));
+        saveSession();
+
+        if (state.bankroll < PROP_MIN_BET && getTotalWager() === 0) {
+          el.btnRebuy.classList.remove('hidden');
+        } else {
+          el.btnRebuy.classList.add('hidden');
+        }
+
+        // Update Global Temp OFF Button Styling
+        if (state.allBetsOff) {
+          el.btnToggleAllOff.className = 'col-span-2 py-2.5 px-1 rounded-xl bg-slate-900/95 border border-amber-400 text-amber-300 text-[9.5px] sm:text-[10px] font-extrabold tracking-tight hover:bg-slate-800 active:scale-95 transition flex flex-col items-center justify-center leading-none gap-0.5 shadow-md';
+          el.dotAllOff.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+          el.labelAllOff.textContent = 'TEMP OFF';
+        } else {
+          el.btnToggleAllOff.className = 'col-span-2 py-2.5 px-1 rounded-xl bg-emerald-950/90 border border-emerald-400/70 text-emerald-200 text-[9.5px] sm:text-[10px] font-extrabold tracking-tight hover:bg-emerald-900/90 active:scale-95 transition flex flex-col items-center justify-center leading-none gap-0.5 shadow';
+          el.dotAllOff.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
+          el.labelAllOff.textContent = 'BETS: ON';
+        }
+
+        // Update Keep Come-Out Win Button Styling
+        if (state.keepComeOutWin) {
+          el.btnKeepComeOutWin.className = 'px-2 py-1.5 rounded-lg bg-amber-500/25 border border-amber-300 text-amber-200 text-[10px] sm:text-xs font-extrabold tracking-wide hover:bg-amber-500/35 active:scale-95 transition flex items-center gap-1 shadow-md';
+          el.dotKeepWin.className = 'w-2 h-2 rounded-full bg-amber-300 animate-pulse';
+          el.labelKeepWin.textContent = 'KEEP WIN: ON';
+        } else {
+          el.btnKeepComeOutWin.className = 'px-2 py-1.5 rounded-lg bg-black/45 border border-amber-400/50 text-amber-200/85 text-[10px] sm:text-xs font-extrabold tracking-wide hover:bg-black/65 active:scale-95 transition flex items-center gap-1 shadow';
+          el.dotKeepWin.className = 'w-2 h-2 rounded-full bg-slate-500';
+          el.labelKeepWin.textContent = 'KEEP WIN: OFF';
+        }
+
+        // Update Puck, Point Highlights & Dynamic Pass Line / Odds Payout Labels
+        document.querySelectorAll('.bet-zone').forEach(z => z.classList.remove('point-active'));
+        if (state.point === null) {
+          el.puck.textContent = 'OFF';
+          el.puck.className = 'puck puck-off';
+          el.phaseLabel.textContent = 'COME-OUT';
+          el.pointSub.textContent = 'Establish Point';
+          el.passOddsZone.classList.add('disabled-zone');
+          el.passLineSub.textContent = 'COME-OUT ROLL • 7 OR 11 WINS';
+          el.dontPassSub.textContent = 'COME-OUT • 2 OR 3 WINS (BAR 12)';
+          el.oddsHint.textContent = 'LOCKED UNTIL POINT SET';
+        } else {
+          el.puck.textContent = 'ON ' + state.point;
+          el.puck.className = 'puck puck-on';
+          el.phaseLabel.textContent = 'POINT IS ' + state.point;
+          el.pointSub.textContent = `Hit ${state.point} Before 7`;
+          el.passOddsZone.classList.remove('disabled-zone');
+
+          const activeOddsText =
+            (state.point === 4 || state.point === 10) ? '2:1' :
+            (state.point === 5 || state.point === 9) ? '3:2' : '6:5';
+          const activeLayText =
+            (state.point === 4 || state.point === 10) ? '1:2' :
+            (state.point === 5 || state.point === 9) ? '2:3' : '5:6';
+
+          el.passLineSub.textContent = `POINT ${state.point} • PASS 1:1 | ODDS ${activeOddsText}`;
+          el.dontPassSub.textContent = `7 WINS 1:1 • LAY ODDS ${activeLayText}`;
+          el.oddsHint.textContent = `POINT ${state.point} PAYS ${activeOddsText}`;
+
+          const activeBox = document.querySelector(`[data-bet="place${state.point}"]`);
+          if (activeBox) activeBox.classList.add('point-active');
+        }
+
+        // Come & Don't Come active point indicators
+        el.comeSub.textContent = state.comePoint
+          ? `Working on Point ${state.comePoint}`
+          : (state.point ? '1:1 • Tap to Bet' : 'Point Roll Only');
+        el.dontComeSub.textContent = state.dontComePoint
+          ? `Working vs Point ${state.dontComePoint}`
+          : (state.point ? '1:1 • Tap to Bet' : 'Point Roll Only');
+
+        // Render Chip Stacks & Temp OFF Indicators on Every Bet Zone
+        document.querySelectorAll('.bet-zone').forEach(zone => {
+          const betKey = zone.getAttribute('data-bet');
+          const amount = state.bets[betKey] || 0;
+          const isOff = amount > 0 && isBetCurrentlyOff(betKey);
+
+          zone.classList.toggle('bet-temp-off', isOff);
+
+          const existingStack = zone.querySelector('.chip-stack');
+          if (existingStack) existingStack.remove();
+          const existingPill = zone.querySelector('.off-pill-badge');
+          if (existingPill) existingPill.remove();
+          const existingBtn = zone.querySelector('.indiv-off-btn');
+          if (existingBtn) existingBtn.remove();
+
+          if (amount > 0) {
+            const stack = document.createElement('div');
+            stack.className = `chip-stack ${getChipColorClass(amount)}`;
+            stack.style.top = '-6px';
+            stack.style.right = '-4px';
+            stack.textContent = formatChipShort(amount);
+            zone.appendChild(stack);
+
+            if (TOGGLEABLE_OFF_BETS.includes(betKey)) {
+              const indivBtn = document.createElement('button');
+              indivBtn.type = 'button';
+              indivBtn.className = isOff
+                ? 'indiv-off-btn bg-slate-900 border border-amber-400 text-amber-300'
+                : 'indiv-off-btn bg-emerald-900/95 border border-emerald-400/80 text-emerald-200';
+              indivBtn.textContent = isOff ? 'OFF' : 'ON';
+              indivBtn.title = isOff ? 'Tap to turn bet ON' : 'Tap to turn bet TEMP OFF';
+              indivBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleIndividualBetOff(betKey);
+              });
+              zone.appendChild(indivBtn);
+
+              if (isOff) {
+                const pill = document.createElement('div');
+                pill.className = 'off-pill-badge';
+                pill.textContent = 'TEMP OFF';
+                zone.appendChild(pill);
+              }
+            }
+          }
+        });
+
+        // Update Roll History Strip
+        if (state.rollHistory.length > 0) {
+          el.historyStrip.innerHTML = state.rollHistory
+            .slice(0, 6)
+            .map((r, idx) => {
+              const isSeven = r === 7;
+              const isCraps = r === 2 || r === 3 || r === 12;
+              const badgeColor = isSeven
+                ? 'bg-rose-700 text-white border-rose-400'
+                : isCraps
+                ? 'bg-slate-700 text-amber-200 border-slate-500'
+                : 'bg-emerald-900 text-amber-300 border-[#e5b84b]/60';
+              return `<span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-extrabold border ${badgeColor} ${idx === 0 ? 'ring-1 ring-amber-300' : 'opacity-80'} shrink-0">${r}</span>`;
+            })
+            .join('');
+        }
+
+        // Disable Roll button visually while rolling
+        el.btnRoll.disabled = state.isRolling;
+        el.btnRoll.classList.toggle('opacity-60', state.isRolling);
+      }
+
+      // --- DICE ROLL EXECUTION & PAYOUT ENGINE ---
+      let lastCameraSnapshot = null;
+      let cameraUndoAllowed = false;
+      function applyDiceResult(d1, d2, source = 'manual') {
+        if (state.isRolling) return false;
+        const check = validateTableMinimums();
+        if (!check.valid) { setBanner(check.reason, 'error'); return false; }
+        if (source === 'camera') {
+          lastCameraSnapshot = JSON.parse(JSON.stringify({
+            bankroll:state.bankroll,point:state.point,comePoint:state.comePoint,dontComePoint:state.dontComePoint,
+            bets:state.bets,individualOff:state.individualOff,allBetsOff:state.allBetsOff,
+            lastWin:state.lastWin,rollHistory:state.rollHistory,rollCount:state.rollCount,
+            resetPnlOnNextRoll:state.resetPnlOnNextRoll,cycleBaseline:state.cycleBaseline,
+            sevenTarget:state.sevenTarget,sevenTargetStart:state.sevenTargetStart,
+            lastRollBetsSnapshot:state.lastRollBetsSnapshot,betHistoryStack:state.betHistoryStack
+          }));
+          cameraUndoAllowed = true;
+        } else { cameraUndoAllowed = false; }
+        // Only a seven-out ends the previous P/L cycle; start the next cycle on the next roll.
+        if (state.resetPnlOnNextRoll) {
+          state.cycleBaseline = state.bankroll + getTotalWager();
+          state.resetPnlOnNextRoll = false;
+        }
+        const pointBeforeRoll = state.point;
+        state.lastRollBetsSnapshot = { ...state.bets };
+        state.betHistoryStack = [];
+
+
+
+        const total = d1 + d2, isHard = d1 === d2;
+        state.isRolling = true;
+        try {
+          el.die1.classList.remove('rolling');
+          el.die2.classList.remove('rolling');
+          el.die1.style.transform = FACE_ROTATIONS[d1];
+          el.die2.style.transform = FACE_ROTATIONS[d2];
+
+          el.lastRollTotal.textContent = `${total} (${d1}+${d2})`;
+          state.rollHistory.unshift(total);
+          state.rollHistory = state.rollHistory.slice(0, 100);
+          if (pointBeforeRoll !== null && [4,5,6,8,9,10].includes(total)) state.rollCount++;
+
+          resolveRoll(d1, d2, total, isHard);
+          if (pointBeforeRoll !== null && total === 7) {
+            state.sevenTarget = null; // One-shot test mode ends at Seven-Out
+            state.sevenTargetStart = 0;
+            state.rollCount = 0; // Reset point-phase roll counter immediately on Seven-Out
+            state.resetPnlOnNextRoll = true; // Session P/L still resets on next roll
+          }
+
+          saveSession();
+          return true;
+        } catch (err) {
+          console.error('Dice settlement failed',err);
+          setBanner('Settlement error: '+err.message,'error');
+          return false;
+        } finally { state.isRolling = false; refreshSevenTargetStatus(); renderUI(); }
+      }
+      function rollDice() {
+        if (state.isRolling) return;
+        const check = validateTableMinimums();
+        if (!check.valid) { audio.playError(); setBanner(check.reason,'error'); return; }
+        audio.playDiceRoll();
+        el.die1.classList.add('rolling'); el.die2.classList.add('rolling');
+        let d1 = Math.floor(Math.random()*6)+1, d2 = Math.floor(Math.random()*6)+1;
+        if (state.sevenTarget !== null && state.point !== null) {
+          const progress = Math.max(0,state.rollCount-state.sevenTargetStart);
+          if (progress >= state.sevenTarget) {d1=3;d2=4;}
+          else while(d1+d2===7){d1=Math.floor(Math.random()*6)+1;d2=Math.floor(Math.random()*6)+1;}
+        }
+        state.isRolling = true; renderUI();
+        setTimeout(()=>{state.isRolling=false;applyDiceResult(d1,d2,'virtual');},720);
+      }
+
+      function flashWinZone(betKey) {
+        const zone = document.querySelector(`[data-bet="${betKey}"]`);
+        if (zone) {
+          zone.classList.remove('win-flash');
+          void zone.offsetWidth;
+          zone.classList.add('win-flash');
+        }
+      }
+
+      function resolveRoll(d1, d2, total, isHard) {
+        let roundPayout = 0; // Total returned to bankroll (stake + profit for resolved bets, or profit for staying bets)
+        let roundNetProfit = 0;
+        let roundLostStake = 0;
+        const messages = [];
+        const placeNumbers = [4, 5, 6, 8, 9, 10];
+        const wasComeOut = (state.point === null);
+        const comeOutWonStakes = {}; // Tracks winning stakes on Come-Out roll so they can stay up if keepComeOutWin is enabled
+
+        // 1. ONE-ROLL PROPOSITION & FIELD BETS
+        // Any 7 (4:1)
+        if (state.bets.any7 > 0) {
+          const bet = state.bets.any7;
+          if (total === 7) {
+            const win = bet * 4;
+            roundPayout += bet + win;
+            roundNetProfit += win;
+            if (wasComeOut) comeOutWonStakes.any7 = bet;
+            flashWinZone('any7');
+            messages.push(`Any 7 wins +${formatMoney(win)}`);
+          } else {
+            roundLostStake += bet;
+          }
+          state.bets.any7 = 0;
+        }
+
+        // Yo 11 (15:1)
+        if (state.bets.yo11 > 0) {
+          const bet = state.bets.yo11;
+          if (total === 11) {
+            const win = bet * 15;
+            roundPayout += bet + win;
+            roundNetProfit += win;
+            if (wasComeOut) comeOutWonStakes.yo11 = bet;
+            flashWinZone('yo11');
+            messages.push(`YO 11 wins +${formatMoney(win)}`);
+          } else {
+            roundLostStake += bet;
+          }
+          state.bets.yo11 = 0;
+        }
+
+        // Any Craps 2, 3, 12 (7:1)
+        if (state.bets.anyCraps > 0) {
+          const bet = state.bets.anyCraps;
+          if (total === 2 || total === 3 || total === 12) {
+            const win = bet * 7;
+            roundPayout += bet + win;
+            roundNetProfit += win;
+            if (wasComeOut) comeOutWonStakes.anyCraps = bet;
+            flashWinZone('anyCraps');
+            messages.push(`Any Craps wins +${formatMoney(win)}`);
+          } else {
+            roundLostStake += bet;
+          }
+          state.bets.anyCraps = 0;
+        }
+
+        // Field Bet (1 Roll: 2 & 12 pay 2:1, 3/4/9/10/11 pay 1:1)
+        if (state.bets.field > 0) {
+          const bet = state.bets.field;
+          if ([2, 3, 4, 9, 10, 11, 12].includes(total)) {
+            const mult = (total === 2 || total === 12) ? 2 : 1;
+            const win = bet * mult;
+            roundPayout += bet + win;
+            roundNetProfit += win;
+            if (wasComeOut) comeOutWonStakes.field = bet;
+            flashWinZone('field');
+            messages.push(`Field (${total}) pays +${formatMoney(win)}`);
+          } else {
+            roundLostStake += bet;
+          }
+          state.bets.field = 0;
+        }
+
+        // 2. HARDWAYS (Multi-roll: wins on Hard 6/8, loses on 7 or Easy 6/8 — protected if marked OFF)
+        if (state.bets.hard6 > 0 && !isBetCurrentlyOff('hard6')) {
+          const bet = state.bets.hard6;
+          if (total === 6 && isHard) {
+            const win = bet * 9;
+            roundPayout += bet + win;
+            roundNetProfit += win;
+            if (wasComeOut) comeOutWonStakes.hard6 = bet;
+            state.bets.hard6 = 0;
+            state.individualOff.hard6 = false;
+            flashWinZone('hard6');
+            messages.push(`Hard 6 hits +${formatMoney(win)}`);
+          } else if (total === 7 || (total === 6 && !isHard)) {
+            roundLostStake += bet;
+            state.bets.hard6 = 0;
+            state.individualOff.hard6 = false;
+          }
+        }
+        if (state.bets.hard8 > 0 && !isBetCurrentlyOff('hard8')) {
+          const bet = state.bets.hard8;
+          if (total === 8 && isHard) {
+            const win = bet * 9;
+            roundPayout += bet + win;
+            roundNetProfit += win;
+            if (wasComeOut) comeOutWonStakes.hard8 = bet;
+            state.bets.hard8 = 0;
+            state.individualOff.hard8 = false;
+            flashWinZone('hard8');
+            messages.push(`Hard 8 hits +${formatMoney(win)}`);
+          } else if (total === 7 || (total === 8 && !isHard)) {
+            roundLostStake += bet;
+            state.bets.hard8 = 0;
+            state.individualOff.hard8 = false;
+          }
+        }
+
+        // 3. COME-OUT PHASE vs. POINT PHASE
+        if (state.point === null) {
+          // --- COME-OUT ROLL (PUCK IS OFF) ---
+          if (total === 7 || total === 11) {
+            // Natural Winner!
+            if (state.bets.passLine > 0) {
+              const win = state.bets.passLine;
+              roundPayout += state.bets.passLine + win;
+              roundNetProfit += win;
+              comeOutWonStakes.passLine = state.bets.passLine;
+              flashWinZone('passLine');
+              messages.push(`Natural ${total}! Pass Line wins +${formatMoney(win)}`);
+              state.bets.passLine = 0;
+            }
+            if (state.bets.dontPass > 0) {
+              roundLostStake += state.bets.dontPass;
+              state.bets.dontPass = 0;
+            }
+          } else if (total === 2 || total === 3 || total === 12) {
+            // Craps!
+            if (state.bets.passLine > 0) {
+              roundLostStake += state.bets.passLine;
+              state.bets.passLine = 0;
+            }
+            if (state.bets.dontPass > 0) {
+              if (total === 12) {
+                roundPayout += state.bets.dontPass;
+                comeOutWonStakes.dontPass = state.bets.dontPass;
+                messages.push(`12 Barred — Don't Pass pushes`);
+                state.bets.dontPass = 0;
+              } else {
+                const win = state.bets.dontPass;
+                roundPayout += state.bets.dontPass + win;
+                roundNetProfit += win;
+                comeOutWonStakes.dontPass = state.bets.dontPass;
+                flashWinZone('dontPass');
+                messages.push(`Craps ${total}! Don't Pass wins +${formatMoney(win)}`);
+                state.bets.dontPass = 0;
+              }
+            }
+          } else {
+            // Point Established (4, 5, 6, 8, 9, 10)
+            state.point = total;
+            messages.push(`Point is ON (${total})! Place bets & Free Odds active.`);
+          }
+        } else {
+          // --- POINT PHASE (PUCK IS ON) ---
+          const currentPoint = state.point;
+
+          // A. Resolve active Come & Don't Come bets that already have a Point
+          if (state.bets.come > 0 && state.comePoint !== null) {
+            if (total === state.comePoint) {
+              const win = state.bets.come;
+              roundPayout += state.bets.come + win;
+              roundNetProfit += win;
+              flashWinZone('come');
+              messages.push(`Come (${state.comePoint}) wins +${formatMoney(win)}`);
+              state.bets.come = 0;
+              state.comePoint = null;
+            } else if (total === 7) {
+              state.bets.come = 0;
+              state.comePoint = null;
+            }
+          } else if (state.bets.come > 0 && state.comePoint === null) {
+            if (total === 7 || total === 11) {
+              const win = state.bets.come;
+              roundPayout += state.bets.come + win;
+              roundNetProfit += win;
+              flashWinZone('come');
+              messages.push(`Come Natural ${total} wins +${formatMoney(win)}`);
+              state.bets.come = 0;
+            } else if (total === 2 || total === 3 || total === 12) {
+              state.bets.come = 0;
+            } else {
+              state.comePoint = total;
+              messages.push(`Come Point set to ${total}`);
+            }
+          }
+
+          if (state.bets.dontCome > 0 && state.dontComePoint !== null) {
+            if (total === 7) {
+              const win = state.bets.dontCome;
+              roundPayout += state.bets.dontCome + win;
+              roundNetProfit += win;
+              flashWinZone('dontCome');
+              messages.push(`Don't Come (${state.dontComePoint}) wins +${formatMoney(win)}`);
+              state.bets.dontCome = 0;
+              state.dontComePoint = null;
+            } else if (total === state.dontComePoint) {
+              state.bets.dontCome = 0;
+              state.dontComePoint = null;
+            }
+          } else if (state.bets.dontCome > 0 && state.dontComePoint === null) {
+            if (total === 2 || total === 3) {
+              const win = state.bets.dontCome;
+              roundPayout += state.bets.dontCome + win;
+              roundNetProfit += win;
+              flashWinZone('dontCome');
+              messages.push(`Don't Come (${total}) wins +${formatMoney(win)}`);
+              state.bets.dontCome = 0;
+            } else if (total === 12) {
+              roundPayout += state.bets.dontCome;
+              messages.push(`12 Barred — Don't Come pushes`);
+              state.bets.dontCome = 0;
+            } else if (total === 7 || total === 11) {
+              state.bets.dontCome = 0;
+            } else {
+              state.dontComePoint = total;
+              messages.push(`Don't Come Point set to ${total}`);
+            }
+          }
+
+          // B. Auto-Buy (4, 10) & Place Bets (5, 6, 8, 9) — Active during Point phase unless marked OFF
+          if (placeNumbers.includes(total)) {
+            const pKey = 'place' + total;
+            const pBet = state.bets[pKey];
+            if (pBet > 0 && !isBetCurrentlyOff(pKey)) {
+              if (total === 4 || total === 10) {
+                const grossWin = pBet * 2;
+                const vig = Math.floor(pBet * 0.05);
+                const netWin = grossWin - vig;
+                roundPayout += netWin;
+                roundNetProfit += netWin;
+                flashWinZone(pKey);
+                messages.push(`Buy ${total} (2:1) pays +${formatMoney(netWin)} (${formatMoney(grossWin)} − ${formatMoney(vig)} vig)`);
+              } else {
+                const payoutRatio = (total === 5 || total === 9) ? (7 / 5) : (7 / 6);
+                const win = Math.floor(pBet * payoutRatio);
+                roundPayout += win;
+                roundNetProfit += win;
+                flashWinZone(pKey);
+                messages.push(`Place ${total} pays +${formatMoney(win)}`);
+              }
+            } else if (pBet > 0 && isBetCurrentlyOff(pKey)) {
+              messages.push(`${formatBetName(pKey)} was OFF (no action)`);
+            }
+          }
+
+          // C. Main Point Resolution (Hit Point or Seven-Out)
+          if (total === currentPoint) {
+            const passBet = state.bets.passLine;
+            const oddsWorking = !isBetCurrentlyOff('passOdds');
+            const oddsBet = oddsWorking ? state.bets.passOdds : 0;
+            const oddsRatioText = (currentPoint === 4 || currentPoint === 10) ? '2:1' :
+                                  (currentPoint === 5 || currentPoint === 9) ? '3:2' : '6:5';
+            const oddsMult = (currentPoint === 4 || currentPoint === 10) ? 2 :
+                             (currentPoint === 5 || currentPoint === 9) ? 1.5 : (6 / 5);
+
+            if (passBet > 0 && oddsBet > 0) {
+              const passWin = passBet;
+              const oddsWin = Math.floor(oddsBet * oddsMult);
+              const combinedWin = passWin + oddsWin;
+              roundPayout += passBet + passWin + oddsBet + oddsWin;
+              roundNetProfit += combinedWin;
+              flashWinZone('passLine');
+              flashWinZone('passOdds');
+              messages.push(`POINT ${currentPoint} HIT! Combined +${formatMoney(combinedWin)} (Pass +${formatMoney(passWin)} + ${oddsRatioText} Odds +${formatMoney(oddsWin)})`);
+              state.bets.passLine = 0;
+              state.bets.passOdds = 0;
+              state.individualOff.passOdds = false;
+            } else if (passBet > 0) {
+              const passWin = passBet;
+              roundPayout += passBet + passWin;
+              roundNetProfit += passWin;
+              flashWinZone('passLine');
+              messages.push(`POINT ${currentPoint} HIT! Pass Line pays +${formatMoney(passWin)}`);
+              state.bets.passLine = 0;
+              if (state.bets.passOdds > 0 && !oddsWorking) {
+                messages.push(`Free Odds (${formatMoney(state.bets.passOdds)}) were OFF — returned to rack`);
+                roundPayout += state.bets.passOdds;
+                state.bets.passOdds = 0;
+                state.individualOff.passOdds = false;
+              }
+            } else if (oddsBet > 0) {
+              const oddsWin = Math.floor(oddsBet * oddsMult);
+              roundPayout += oddsBet + oddsWin;
+              roundNetProfit += oddsWin;
+              flashWinZone('passOdds');
+              messages.push(`POINT ${currentPoint} HIT! ${oddsRatioText} Odds pay +${formatMoney(oddsWin)}`);
+              state.bets.passOdds = 0;
+              state.individualOff.passOdds = false;
+            }
+
+            if (state.bets.dontPass > 0) {
+              state.bets.dontPass = 0;
+            }
+            state.point = null;
+          } else if (total === 7) {
+            if (state.bets.dontPass > 0) {
+              const win = state.bets.dontPass;
+              roundPayout += state.bets.dontPass + win;
+              roundNetProfit += win;
+              flashWinZone('dontPass');
+              messages.push(`SEVEN-OUT! Don't Pass wins +${formatMoney(win)}`);
+              state.bets.dontPass = 0;
+            }
+            state.bets.passLine = 0;
+
+            if (state.bets.passOdds > 0) {
+              if (isBetCurrentlyOff('passOdds')) {
+                roundPayout += state.bets.passOdds;
+                messages.push(`Protected Free Odds (${formatMoney(state.bets.passOdds)}) saved & returned`);
+              }
+              state.bets.passOdds = 0;
+              state.individualOff.passOdds = false;
+            }
+
+            let savedCount = 0;
+            placeNumbers.forEach(num => {
+              const pKey = 'place' + num;
+              if (state.bets[pKey] > 0) {
+                if (isBetCurrentlyOff(pKey)) {
+                  savedCount++;
+                } else {
+                  state.bets[pKey] = 0;
+                }
+              }
+            });
+
+            state.point = null;
+            if (savedCount > 0) {
+              messages.push(`Seven-Out! ${savedCount} OFF bet${savedCount > 1 ? 's' : ''} survived protected.`);
+            } else if (messages.length === 0) {
+              messages.push('Seven-Out! Line & active Place bets cleared. Puck is OFF.');
+            }
+          }
+        }
+
+        // If Come-Out roll resulted in an overall net win and "KEEP WIN" is ON, keep winning bets up on the layout!
+        let keptComeOutAmount = 0;
+        if (wasComeOut && state.keepComeOutWin && (roundNetProfit - roundLostStake) > 0) {
+          Object.entries(comeOutWonStakes).forEach(([key, amt]) => {
+            if (amt > 0 && state.bets[key] === 0 && roundPayout >= amt) {
+              state.bets[key] = amt;
+              roundPayout -= amt;
+              keptComeOutAmount += amt;
+            }
+          });
+        }
+
+        // Credit winnings/returns to bankroll
+        state.bankroll += roundPayout;
+        state.lastWin = roundNetProfit;
+
+        const keptSuffix = keptComeOutAmount > 0 ? ` <span class="text-amber-300 font-bold">[KEPT ${formatMoney(keptComeOutAmount)} UP]</span>` : '';
+        const anyStillOff = TOGGLEABLE_OFF_BETS.some(k => (state.bets[k] || 0) > 0 && isBetCurrentlyOff(k));
+        const offSuffix = anyStillOff ? ' <span class="text-amber-300 font-bold">[TEMP OFF ACTIVE]</span>' : '';
+
+        if (roundNetProfit > 0) {
+          audio.playWin();
+          setBanner(`Roll ${total}: ${messages.join(' • ')}${keptSuffix}${offSuffix}`, 'win');
+        } else if (messages.length > 0) {
+          setBanner(`Roll ${total}: ${messages.join(' • ')}${keptSuffix}${offSuffix}`, total === 7 && wasComeOut ? 'loss' : 'neutral');
+        } else {
+          setBanner(`Rolled ${total} (${d1}+${d2}) — Point is ${state.point || 'OFF'}. Place bets or Roll!${offSuffix}`, 'neutral');
+        }
+      }
+
+      // --- ACTION CONTROLS (UNDO, CLEAR, REBET, DOUBLE, REBUY) ---
+      function removeSelectedChip(betKey) {
+        if (state.isRolling) return;
+        const current = state.bets[betKey] || 0;
+        if (!current) { audio.playError(); setBanner('No chips on this bet to remove.', 'error'); return; }
+        if (isContractBet(betKey)) { audio.playError(); setBanner('This is a locked contract bet and cannot be removed.', 'error'); return; }
+        const amount = Math.min(current, state.selectedChip);
+        state.bets[betKey] -= amount;
+        state.bankroll += amount;
+        if (!state.bets[betKey]) state.individualOff[betKey] = false;
+        state.betHistoryStack = []; // prevent undoing an obsolete placement history
+        audio.playChip();
+        setBanner(`Removed ${formatMoney(amount)} from ${formatBetName(betKey)}; returned to bankroll.`, 'neutral');
+        renderUI();
+      }
+
+      function handleUndo() {
+        if (state.isRolling) return;
+        if (state.betHistoryStack.length === 0) {
+          audio.playError();
+          setBanner('Nothing to undo from current placement.', 'error');
+          return;
+        }
+        const lastAction = state.betHistoryStack.pop();
+        if (state.bets[lastAction.betKey] >= lastAction.amount) {
+          state.bets[lastAction.betKey] -= lastAction.amount;
+          state.bankroll += lastAction.amount;
+          audio.playChip();
+          setBanner(`Removed ${formatMoney(lastAction.amount)} from ${formatBetName(lastAction.betKey)}.`, 'neutral');
+          renderUI();
+        }
+      }
+
+      function handleClear() {
+        if (state.isRolling) return;
+        let refunded = 0;
+        let lockedCount = 0;
+
+        Object.keys(state.bets).forEach(key => {
+          if (state.bets[key] > 0) {
+            if (isContractBet(key)) {
+              lockedCount++;
+            } else {
+              refunded += state.bets[key];
+              state.bets[key] = 0;
+              state.individualOff[key] = false;
+            }
+          }
+        });
+        state.allBetsOff = false;
+
+        state.bankroll += refunded;
+        state.betHistoryStack = [];
+
+        if (refunded > 0) {
+          audio.playChip();
+          const lockNote = lockedCount > 0 ? ' (Active contract bets remain working)' : '';
+          setBanner(`Cleared ${formatMoney(refunded)} back to bankroll.${lockNote}`, 'neutral');
+        } else if (lockedCount > 0) {
+          audio.playError();
+          setBanner('Active Pass/Come contract bets cannot be removed once a Point is ON.', 'error');
+        }
+        renderUI();
+      }
+
+      function handleRebet() {
+        if (state.isRolling) return;
+        if (!state.lastRollBetsSnapshot) {
+          audio.playError();
+          setBanner('No previous roll bets to repeat.', 'error');
+          return;
+        }
+        let needed = 0;
+        const toAdd = {};
+        Object.entries(state.lastRollBetsSnapshot).forEach(([key, amt]) => {
+          if (amt > 0 && state.bets[key] === 0) {
+            if (key === 'passOdds' && state.point === null) return;
+            if ((key === 'come' || key === 'dontCome') && state.point === null) return;
+            needed += amt;
+            toAdd[key] = amt;
+          }
+        });
+
+        if (needed === 0) {
+          audio.playError();
+          setBanner('Bets are already active on the layout.', 'error');
+          return;
+        }
+        if (state.bankroll < needed) {
+          audio.playError();
+          setBanner(`Need ${formatMoney(needed)} in bankroll to Rebet.`, 'error');
+          return;
+        }
+
+        Object.entries(toAdd).forEach(([key, amt]) => {
+          state.bets[key] = amt;
+          state.bankroll -= amt;
+          state.betHistoryStack.push({ betKey: key, amount: amt });
+        });
+        audio.playChip();
+        setBanner(`Rebet placed (${formatMoney(needed)}). Ready to roll!`, 'neutral');
+        renderUI();
+      }
+
+      function handleDouble() {
+        if (state.isRolling) return;
+        const currentTotal = getTotalWager();
+        if (currentTotal === 0) {
+          audio.playError();
+          setBanner('Place a bet first before doubling.', 'error');
+          return;
+        }
+        if (state.bankroll < currentTotal) {
+          audio.playError();
+          setBanner(`Insufficient bankroll to double all bets (${formatMoney(currentTotal)} needed).`, 'error');
+          return;
+        }
+
+        Object.keys(state.bets).forEach(key => {
+          const amt = state.bets[key];
+          if (amt > 0 && amt * 2 <= MAX_BET) {
+            state.bets[key] += amt;
+            state.bankroll -= amt;
+            state.betHistoryStack.push({ betKey: key, amount: amt });
+          }
+        });
+        audio.playChip();
+        setBanner(`Doubled all active bets! Total wager: ${formatMoney(getTotalWager())}.`, 'neutral');
+        renderUI();
+      }
+
+      // --- EVENT LISTENERS ---
+      // Chip selection
+      document.querySelectorAll('.selector-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.selector-chip').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          state.selectedChip = parseInt(btn.getAttribute('data-chip'), 10);
+          audio.playChip();
+        });
+      });
+
+      // Betting zones
+      document.querySelectorAll('.bet-zone').forEach(zone => {
+        zone.addEventListener('click', () => {
+          const betKey = zone.getAttribute('data-bet');
+          if (betKey) {
+            if (state.removeChipMode) removeSelectedChip(betKey);
+            else placeBet(betKey);
+          }
+        });
+      });
+
+      // Action bar buttons
+      el.btnKeepComeOutWin.addEventListener('click', toggleKeepComeOutWin);
+      el.btnToggleAllOff.addEventListener('click', toggleAllBetsOff);
+      el.btnRoll.addEventListener('click', (e) => {
+        e.preventDefault();
+        rollDice();
+      });
+      document.getElementById('btnRemoveChip').addEventListener('click', () => { state.removeChipMode = !state.removeChipMode; renderUI(); });
+      el.btnUndo.addEventListener('click', handleUndo);
+      el.btnClear.addEventListener('click', handleClear);
+      el.btnRebet.addEventListener('click', handleRebet);
+      el.btnDouble.addEventListener('click', handleDouble);
+
+      // Bankroll reload
+      el.btnRebuy.addEventListener('click', () => {
+        if (!confirm('Add HK$10,000 virtual chips to your available bankroll? This is not a session reset.')) return;
+        state.bankroll += STARTING_BANKROLL;
+        state.startingBankroll += STARTING_BANKROLL;
+        state.cycleBaseline += STARTING_BANKROLL;
+        audio.playChip();
+        setBanner('Added HK$10,000 virtual chips to the bankroll.', 'neutral');
+        renderUI();
+      });
+
+      // Session dashboard and intentional reset
+      const sessionModal = document.getElementById('sessionModal');
+      function openSession() {
+        const equity = state.bankroll + getTotalWager();
+        const pnl = equity - state.cycleBaseline;
+        const sevenCount = state.rollHistory.filter(n => n === 7).length;
+        document.getElementById('sessionDetails').innerHTML = [
+          ['Available bankroll', formatMoney(state.bankroll)],
+          ['Chips on table', formatMoney(getTotalWager())],
+          ['Total equity', formatMoney(equity)],
+          ['Point cycle P/L', (pnl >= 0 ? '+' : '−') + formatMoney(Math.abs(pnl))],
+          ['Rolls since last Seven-Out (Point ON: 4/5/6/8/9/10)', String(state.rollCount)],
+          ['Sevens in saved history (last 100)', String(sevenCount)]
+        ].map(([a,b]) => `<div class="flex justify-between gap-3 border-b border-amber-500/20"><span>${a}</span><strong class="text-amber-200">${b}</strong></div>`).join('');
+        refreshSevenTargetStatus();
+        sessionModal.classList.remove('hidden');
+      }
+      const allowedSevenTargets = [5,10,15,20,25,30,40,50,60,70,80];
+      function refreshSevenTargetStatus() {
+        const status = document.getElementById('sevenTargetStatus');
+        const btn = document.getElementById('btnSevenTarget');
+        if (state.sevenTarget === null) {
+          status.textContent = 'FAIR RANDOM MODE · Not armed.';
+          btn.textContent = 'ARM';
+        } else {
+          const progress = Math.max(0, state.rollCount - state.sevenTargetStart);
+          status.textContent = `TEST MODE ARMED · ${Math.min(progress,state.sevenTarget)}/${state.sevenTarget} qualifying rolls · ${progress >= state.sevenTarget ? 'NEXT POINT-ON THROW = 7' : '7 suppressed while Point ON'}`;
+          btn.textContent = 'CANCEL';
+        }
+      }
+      document.getElementById('btnSevenTarget').addEventListener('click', () => {
+        if (state.isRolling) return;
+        if (state.sevenTarget !== null) {
+          state.sevenTarget = null;
+          state.sevenTargetStart = 0;
+          setBanner('Controlled Seven-Out cancelled. Fair random dice restored.', 'neutral');
+        } else {
+          const selected = document.getElementById('sevenTarget').value;
+          const target = selected === 'random'
+            ? allowedSevenTargets[Math.floor(Math.random()*allowedSevenTargets.length)]
+            : Number(selected);
+          if (!allowedSevenTargets.includes(target)) return;
+          state.sevenTarget = target;
+          state.sevenTargetStart = state.rollCount;
+          setBanner(`TEST MODE: ${target} qualifying Point-ON rolls, then forced 7 on the following Point-ON throw.`, 'neutral');
+        }
+        refreshSevenTargetStatus();
+        saveSession();
+      });
+      refreshSevenTargetStatus();
+      document.getElementById('btnSession').addEventListener('click', openSession);
+      function closeSession() { sessionModal.classList.add('hidden'); }
+      document.getElementById('btnCloseSession').addEventListener('click', closeSession);
+      document.getElementById('btnCloseSession2').addEventListener('click', closeSession);
+      sessionModal.addEventListener('click', e => { if (e.target === sessionModal) closeSession(); });
+      document.getElementById('btnResetSession').addEventListener('click', () => {
+        if (!confirm('Reset the entire virtual session to HK$10,000? All current bets and history will be lost.')) return;
+        state.bankroll = STARTING_BANKROLL;
+        state.startingBankroll = STARTING_BANKROLL;
+        state.cycleBaseline = STARTING_BANKROLL;
+        state.resetPnlOnNextRoll = false;
+        state.removeChipMode = false;
+        state.point = state.comePoint = state.dontComePoint = null;
+        state.isRolling = false;
+        state.lastWin = 0;
+        state.rollCount = 0;
+        state.rollHistory = [];
+        state.allBetsOff = false;
+        state.individualOff = {};
+        state.keepComeOutWin = false;
+        state.betHistoryStack = [];
+        state.lastRollBetsSnapshot = null;
+        Object.keys(state.bets).forEach(k => { state.bets[k] = 0; });
+        closeSession();
+        setBanner('New virtual session started. Bankroll HK$10,000.', 'neutral');
+        renderUI();
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { closeSession(); el.rulesModal.classList.add('hidden'); }
+      });
+
+      // Sound toggle
+      el.btnSound.addEventListener('click', () => {
+        audio.muted = !audio.muted;
+        el.iconSoundOn.classList.toggle('hidden', audio.muted);
+        el.iconSoundOff.classList.toggle('hidden', !audio.muted);
+      });
+
+      // Rules Modal
+      el.btnRules.addEventListener('click', () => el.rulesModal.classList.remove('hidden'));
+      el.btnCloseRules.addEventListener('click', () => el.rulesModal.classList.add('hidden'));
+      el.btnConfirmRules.addEventListener('click', () => el.rulesModal.classList.add('hidden'));
+      el.rulesModal.addEventListener('click', (e) => {
+        if (e.target === el.rulesModal) el.rulesModal.classList.add('hidden');
+      });
+
+
+      // Local-only heuristic red-dice detector. Confidence-gated: no guaranteed recognition.
+      const camera = {stream:null,raf:0,active:false,armed:false,moved:false,stable:0,lastKey:'',lastFrame:null,lastAccepted:'',busy:false};
+      const video=document.getElementById('cameraVideo');
+      const status=document.getElementById('cameraStatus');
+      const scanCanvas=document.createElement('canvas'); scanCanvas.width=320;scanCanvas.height=240;
+      const scanCtx=scanCanvas.getContext('2d',{willReadFrequently:true});
+      const overlay=document.getElementById('cameraOverlay');
+      for (const id of ['cameraDie1','cameraDie2']) {
+        const sel=document.getElementById(id);
+        for(let n=1;n<=6;n++){const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);}
+      }
+      function cameraMessage(msg){status.textContent=msg;}
+      function stopCamera(){
+        camera.active=false;camera.armed=false;cancelAnimationFrame(camera.raf);
+        if(camera.stream) camera.stream.getTracks().forEach(t=>t.stop());
+        camera.stream=null;video.srcObject=null;cameraMessage('Camera stopped');
+      }
+      document.getElementById('cameraToggle').onclick=()=>document.getElementById('cameraPanel').classList.toggle('hidden');
+      document.getElementById('cameraClose').onclick=()=>{stopCamera();document.getElementById('cameraPanel').classList.add('hidden');};
+      document.getElementById('cameraStop').onclick=stopCamera;
+      document.getElementById('cameraArm').onclick=()=>{camera.armed=true;camera.moved=false;camera.stable=0;camera.lastKey='';cameraMessage('Re-armed: move/roll dice, then let them stop.');};
+      document.getElementById('cameraStart').onclick=async()=>{
+        stopCamera();
+        if(!navigator.mediaDevices?.getUserMedia){cameraMessage('Camera API unavailable. Open from HTTPS or localhost in Safari/Chrome.');return;}
+        try{
+          camera.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+          video.srcObject=camera.stream;await video.play();camera.active=true;camera.armed=true;camera.moved=false;camera.stable=0;camera.lastFrame=null;
+          cameraMessage('Camera ready. Roll dice visibly to trigger automatic recognition.');camera.raf=requestAnimationFrame(scanCamera);
+        }catch(e){cameraMessage('Camera permission/error: '+e.message);}
+      };
+      function detectDice(data,w,h){
+        // Identify red regions and white spots in upper half of each red bounding region.
+        // Two separated dice are required. This heuristic may reject translucent/reflective dice.
+        const red=new Uint8Array(w*h);let xs=[];
+        for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){
+          const i=y*w+x,k=i*4,r=data[k],g=data[k+1],b=data[k+2];
+          if(r>75&&r>g*1.42&&r>b*1.24&&r-g>32){red[i]=1;xs.push(x);}
+        }
+        if(xs.length<130)return null;
+        xs.sort((a,b)=>a-b);const median=xs[Math.floor(xs.length/2)];
+        const halves=[[],[]];
+        for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2)if(red[y*w+x])halves[x<median?0:1].push([x,y]);
+        const values=[];
+        for(const pts of halves){
+          if(pts.length<55)return null;
+          const xx=pts.map(p=>p[0]), yy=pts.map(p=>p[1]);
+          const x0=Math.min(...xx),x1=Math.max(...xx),y0=Math.min(...yy),y1=Math.max(...yy);
+          if(x1-x0<22||y1-y0<22)return null;
+          // Top-face estimate is deliberately conservative: upper ~58% of red region.
+          const top=y0+(y1-y0)*.58;
+          const white=new Uint8Array(w*h);
+          for(let y=y0;y<=top;y++)for(let x=x0;x<=x1;x++){
+            const k=(y*w+x)*4,r=data[k],g=data[k+1],b=data[k+2];
+            if(r>175&&g>165&&b>155&&Math.max(r,g,b)-Math.min(r,g,b)<75)white[y*w+x]=1;
+          }
+          const seen=new Uint8Array(w*h);let count=0;
+          for(let y=y0;y<=top;y++)for(let x=x0;x<=x1;x++){
+            const start=y*w+x;if(!white[start]||seen[start])continue;
+            const q=[start];seen[start]=1;let area=0,minx=x,maxx=x,miny=y,maxy=y;
+            for(let head=0;head<q.length;head++){
+              const z=q[head],cx=z%w,cy=(z/w)|0;area++;minx=Math.min(minx,cx);maxx=Math.max(maxx,cx);miny=Math.min(miny,cy);maxy=Math.max(maxy,cy);
+              for(const t of [z-1,z+1,z-w,z+w])if(t>=0&&t<w*h&&!seen[t]&&white[t]&&Math.abs(t%w-cx)<=1){seen[t]=1;q.push(t);}
+            }
+            const bw=maxx-minx+1,bh=maxy-miny+1;
+            if(area>=5&&area<=350&&bw>=2&&bh>=2&&bw/bh>.45&&bw/bh<2.1)count++;
+          }
+          if(count<1||count>6)return null;
+          values.push(count);
+        }
+        return values;
+      }
+      function scanCamera(ts){
+        if(!camera.active)return;
+        camera.raf=requestAnimationFrame(scanCamera);
+        if(camera.busy||!video.videoWidth||!ts||ts-(camera.lastTs||0)<180)return;
+        camera.lastTs=ts;camera.busy=true;
+        try{
+          scanCtx.drawImage(video,0,0,320,240);
+          const im=scanCtx.getImageData(0,0,320,240),data=im.data;
+          let motion=0,steps=0;
+          if(camera.lastFrame)for(let i=0;i<data.length;i+=64){motion+=Math.abs(data[i]-camera.lastFrame[i])+Math.abs(data[i+1]-camera.lastFrame[i+1]);steps++;}
+          camera.lastFrame=new Uint8ClampedArray(data);
+          const avg=steps?motion/(2*steps):0;
+          if(avg>11){camera.moved=true;camera.stable=0;camera.lastKey='';cameraMessage('Dice moving… waiting for stable result');return;}
+          if(!camera.armed||!camera.moved){cameraMessage('Ready: move/roll the dice to start detection');return;}
+          const pair=detectDice(data,320,240);
+          if(!pair){camera.stable=0;cameraMessage('Dice stopped, but top faces unclear. Adjust angle/lighting or enter values manually.');return;}
+          const key=pair.join(',');camera.stable=key===camera.lastKey?camera.stable+1:1;camera.lastKey=key;
+          cameraMessage(`Candidate ${pair[0]} + ${pair[1]} = ${pair[0]+pair[1]} · stable ${camera.stable}/7`);
+          if(camera.stable>=7){
+            camera.armed=false;camera.moved=false;camera.lastAccepted=key;
+            document.getElementById('cameraDie1').value=pair[0];document.getElementById('cameraDie2').value=pair[1];
+            const ok=applyDiceResult(pair[0],pair[1],'camera');
+            cameraMessage(ok?`AUTO SETTLED ${pair[0]} + ${pair[1]} = ${pair[0]+pair[1]}. Review result; RE-ARM for next throw.`:'Unable to settle. Check table minimums; use manual correction.');
+          }
+        }catch(e){cameraMessage('Camera detection error: '+e.message);}finally{camera.busy=false;}
+      }
+      document.getElementById('cameraApply').onclick=()=>{
+        const d1=Number(document.getElementById('cameraDie1').value),d2=Number(document.getElementById('cameraDie2').value);
+        if(cameraUndoAllowed)document.getElementById('cameraUndo').click();
+        if(applyDiceResult(d1,d2,'camera')){camera.armed=false;camera.moved=false;cameraMessage(`MANUAL SETTLED ${d1}+${d2}=${d1+d2}. Press RE-ARM for next throw.`);}
+      };
+      document.getElementById('cameraUndo').onclick=()=>{
+        if(!cameraUndoAllowed||!lastCameraSnapshot){cameraMessage('No eligible camera roll to undo.');return;}
+        Object.assign(state,JSON.parse(JSON.stringify(lastCameraSnapshot)));
+        cameraUndoAllowed=false;lastCameraSnapshot=null;
+        camera.armed=false;camera.moved=false;
+        renderUI();saveSession();refreshSevenTargetStatus();
+        cameraMessage('Last camera roll undone. Select corrected dice and APPLY, or RE-ARM.');
+      };
+      document.querySelectorAll('[data-bet],#btnUndo,#btnClear,#btnRebet,#btnDouble,#btnRebuy,#btnRoll').forEach(x=>x.addEventListener('click',()=>{cameraUndoAllowed=false;}, {capture:true}));
+      window.addEventListener('pagehide',stopCamera);
+
+      // Initial Dice angle & UI render
+      el.die1.style.transform = FACE_ROTATIONS[6];
+      el.die2.style.transform = FACE_ROTATIONS[1];
+      renderUI();
+    })();
+  </script>
+</body>
+</html>
