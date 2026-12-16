@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, " />
-  <title>Cotai VIP Craps Mobile v4 — Mobile Edition v2</title>
+  <title>Cotai VIP Craps Mobile v4.8 · Camera Lab</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -315,7 +315,8 @@
     /* Custom Scrollbar for History */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
+  [hidden]{display:none!important;}
+</style>
 </head>
 <body class="macau-felt select-none">
 
@@ -444,22 +445,31 @@
   </section>
 
 
-  <!-- Live camera: processing stays on-device; no frames uploaded -->
-  <section id="cameraPanel" class="hidden w-full max-w-lg mx-auto px-2 pb-2">
-    <div class="rounded-xl border border-amber-400/70 bg-[#04251b] p-3 space-y-2">
-      <div class="flex justify-between items-center"><strong class="text-amber-300 text-sm">LIVE DICE CAMERA · BETA</strong><button id="cameraClose" class="text-amber-200 border rounded px-2">✕</button></div>
-      <div class="relative"><video id="cameraVideo" autoplay muted playsinline class="w-full rounded-lg bg-black" style="max-height:260px;object-fit:contain"></video><canvas id="cameraOverlay" class="absolute inset-0 w-full h-full pointer-events-none"></canvas></div>
-      <p id="cameraStatus" class="text-xs text-amber-100" aria-live="polite">Camera off</p>
-      <div class="flex flex-wrap gap-2 text-xs"><button id="cameraStart" class="rounded bg-emerald-700 px-3 py-2">START CAMERA</button><button id="cameraStop" class="rounded bg-slate-700 px-3 py-2">STOP</button><button id="cameraArm" class="rounded bg-amber-700 px-3 py-2">RE-ARM</button></div>
-      <p class="text-[11px] text-emerald-100">Keep two dice separated on a plain surface, viewed from above. Camera detects red dice and white top pips. Auto-settlement requires a new movement followed by a stable high-confidence reading. Review every result. Not suitable for real-money settlement.</p>
-      <div class="grid grid-cols-2 gap-2"><label class="text-xs">Die 1 <select id="cameraDie1" class="w-full bg-[#103f30] rounded p-2"></select></label><label class="text-xs">Die 2 <select id="cameraDie2" class="w-full bg-[#103f30] rounded p-2"></select></label></div>
-      <div class="flex gap-2"><button id="cameraApply" class="flex-1 bg-amber-500 text-black rounded p-2 font-bold text-xs">APPLY MANUAL RESULT</button><button id="cameraUndo" class="bg-slate-700 rounded p-2 text-xs">UNDO LAST CAMERA ROLL</button></div>
-      <p class="text-[11px] text-amber-200">Manual correction before settlement: choose dice and APPLY. Undo is available for the most recent camera settlement, before any subsequent betting or rolls.</p>
-    </div>
-  </section>
-
   <!-- MAIN CRAPS BETTING TABLE (MOBILE-OPTIMIZED PORTRAIT LAYOUT) -->
   <main class="flex-1 w-full max-w-lg mx-auto px-2.5 pb-2 flex flex-col gap-2 overflow-y-auto">
+    <section id="cameraPanel" class="hidden rounded-xl border border-amber-400/70 bg-[#04251b] p-3 space-y-2 shrink-0">
+      <div class="flex justify-between items-center"><strong class="text-amber-300 text-sm">LIVE DICE CAMERA · v4.8 BETA</strong><button id="cameraClose" class="text-amber-200 border rounded px-3 py-1">✕</button></div>
+      <div id="cameraPreview" style="position:relative;width:100%;background:#000;border-radius:8px;overflow:hidden;line-height:0">
+       <video id="cameraVideo" autoplay muted playsinline style="display:block;width:100%;height:auto;max-height:42vh;object-fit:contain"></video>
+       <img id="cameraPhoto" hidden alt="Local test image" style="width:100%;height:auto;max-height:42vh;object-fit:contain">
+       <canvas id="cameraOverlay" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none"></canvas>
+      </div>
+      <div class="flex justify-between items-center bg-black/30 rounded p-2"><span class="text-xs text-emerald-200">DICE RESULT</span><strong id="cameraReading" class="text-xl text-amber-300">—</strong></div>
+      <p id="cameraStatus" class="text-xs text-amber-100" aria-live="polite">Camera off</p>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+       <button id="cameraStart" class="rounded bg-emerald-700 px-3 py-3">START CAMERA</button><button id="cameraStop" class="rounded bg-slate-700 px-3 py-3">STOP</button>
+       <button id="cameraDetect" class="rounded bg-amber-500 text-black font-bold px-3 py-3">DETECT NOW</button><button id="cameraArm" class="rounded bg-slate-700 px-3 py-3">RE-ARM</button>
+      </div>
+      <div class="flex justify-between text-xs"><label><input id="cameraAuto" type="checkbox" checked> Auto settlement</label><label><input id="cameraDebug" type="checkbox"> Debug Mode</label></div>
+      <pre id="cameraDebugText" hidden style="font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;color:#d1fae5"></pre>
+      <div class="flex gap-2"><canvas id="rectified0" hidden style="width:80px;height:80px"></canvas><canvas id="rectified1" hidden style="width:80px;height:80px"></canvas></div>
+      <label class="block text-xs text-amber-200">TEST PHOTO (local only; preview, no settlement)<input type="file" accept="image/*" id="cameraFile" class="block w-full text-xs mt-1"></label>
+      <p class="text-[11px] text-emerald-100">Red dice, cream/white pips. Use overhead view, plain background, keep phone fixed. Move dice for automatic settlement, or DETECT NOW for a preview. Virtual chips only.</p>
+      <div class="grid grid-cols-2 gap-2"><label class="text-xs">Die 1 <select id="cameraDie1" class="w-full bg-[#103f30] rounded p-2"></select></label><label class="text-xs">Die 2 <select id="cameraDie2" class="w-full bg-[#103f30] rounded p-2"></select></label></div>
+      <button id="cameraApply" class="w-full bg-amber-500 text-black rounded p-3 font-bold text-xs">APPLY NEW RESULT</button>
+      <div class="grid grid-cols-2 gap-2"><button id="cameraCorrect" class="bg-slate-700 rounded p-3 text-xs">CORRECT LAST</button><button id="cameraUndo" class="bg-slate-700 rounded p-3 text-xs">UNDO LAST</button></div>
+    </section>
+
 
     <!-- 1. BUY (4 & 10) & PLACE (5, 6, 8, 9) BETS ROW -->
     <div class="bg-black/25 rounded-xl p-1.5 gold-border">
@@ -592,7 +602,7 @@
 
   </main>
 
-  <div class="w-full max-w-lg mx-auto px-3 pb-2"><button id="cameraToggle" class="w-full border border-amber-400 rounded-lg bg-[#5c0d14] text-amber-200 py-2 text-xs font-bold">📷 LIVE CAMERA · REAL DICE (BETA)</button></div>
+  <div class="w-full max-w-lg mx-auto px-3 pb-2"><button id="cameraToggle" class="w-full border border-amber-400 rounded-lg bg-[#5c0d14] text-amber-200 py-2 text-xs font-bold">📷 LIVE CAMERA · v4.8</button></div>
   <!-- BOTTOM CHIP SELECTOR & ACTION DECK -->
   <footer class="w-full bg-gradient-to-t from-[#020e0a] via-[#041d15] to-[#062b20] border-t border-[#e5b84b]/60 px-2 pt-2 pb-3 shadow-2xl z-30">
     <div class="max-w-lg mx-auto flex flex-col gap-2">
@@ -1372,7 +1382,7 @@
         }
 
         // Disable Roll button visually while rolling
-        el.btnRoll.disabled = state.isRolling;
+        el.btnRoll.disabled = state.isRolling || (typeof camera !== "undefined" && camera.active);
         el.btnRoll.classList.toggle('opacity-60', state.isRolling);
       }
 
@@ -1380,11 +1390,10 @@
       let lastCameraSnapshot = null;
       let cameraUndoAllowed = false;
       function applyDiceResult(d1, d2, source = 'manual') {
-        if (state.isRolling) return false;
+        if (state.isRolling || ![1,2,3,4,5,6].includes(d1) || ![1,2,3,4,5,6].includes(d2)) return false;
         const check = validateTableMinimums();
         if (!check.valid) { setBanner(check.reason, 'error'); return false; }
-        if (source === 'camera') {
-          lastCameraSnapshot = JSON.parse(JSON.stringify({
+        const beforeRoll = JSON.parse(JSON.stringify({
             bankroll:state.bankroll,point:state.point,comePoint:state.comePoint,dontComePoint:state.dontComePoint,
             bets:state.bets,individualOff:state.individualOff,allBetsOff:state.allBetsOff,
             lastWin:state.lastWin,rollHistory:state.rollHistory,rollCount:state.rollCount,
@@ -1392,6 +1401,8 @@
             sevenTarget:state.sevenTarget,sevenTargetStart:state.sevenTargetStart,
             lastRollBetsSnapshot:state.lastRollBetsSnapshot,betHistoryStack:state.betHistoryStack
           }));
+        if (source === 'camera') {
+          lastCameraSnapshot=beforeRoll;
           cameraUndoAllowed = true;
         } else { cameraUndoAllowed = false; }
         // Only a seven-out ends the previous P/L cycle; start the next cycle on the next roll.
@@ -1429,13 +1440,15 @@
           saveSession();
           return true;
         } catch (err) {
+          Object.assign(state,beforeRoll); cameraUndoAllowed=false; lastCameraSnapshot=null;
+          el.lastRollTotal.textContent=state.rollHistory.length?String(state.rollHistory[0]):'—';
           console.error('Dice settlement failed',err);
           setBanner('Settlement error: '+err.message,'error');
           return false;
         } finally { state.isRolling = false; refreshSevenTargetStatus(); renderUI(); }
       }
       function rollDice() {
-        if (state.isRolling) return;
+        if (state.isRolling || camera.active || camera.starting) return;
         const check = validateTableMinimums();
         if (!check.valid) { audio.playError(); setBanner(check.reason,'error'); return; }
         audio.playDiceRoll();
@@ -2036,7 +2049,7 @@
         }
       }
       document.getElementById('btnSevenTarget').addEventListener('click', () => {
-        if (state.isRolling) return;
+        if (state.isRolling || camera.active || camera.starting) return;
         if (state.sevenTarget !== null) {
           state.sevenTarget = null;
           state.sevenTargetStart = 0;
@@ -2061,6 +2074,7 @@
       document.getElementById('btnCloseSession2').addEventListener('click', closeSession);
       sessionModal.addEventListener('click', e => { if (e.target === sessionModal) closeSession(); });
       document.getElementById('btnResetSession').addEventListener('click', () => {
+        if (state.isRolling) return;
         if (!confirm('Reset the entire virtual session to HK$10,000? All current bets and history will be lost.')) return;
         state.bankroll = STARTING_BANKROLL;
         state.startingBankroll = STARTING_BANKROLL;
@@ -2071,6 +2085,8 @@
         state.isRolling = false;
         state.lastWin = 0;
         state.rollCount = 0;
+        state.sevenTarget = null; state.sevenTargetStart = 0;
+        cameraUndoAllowed=false; stopCamera(); refreshSevenTargetStatus();
         state.rollHistory = [];
         state.allBetsOff = false;
         state.individualOff = {};
@@ -2102,119 +2118,246 @@
       });
 
 
-      // Local-only heuristic red-dice detector. Confidence-gated: no guaranteed recognition.
-      const camera = {stream:null,raf:0,active:false,armed:false,moved:false,stable:0,lastKey:'',lastFrame:null,lastAccepted:'',busy:false};
-      const video=document.getElementById('cameraVideo');
-      const status=document.getElementById('cameraStatus');
-      const scanCanvas=document.createElement('canvas'); scanCanvas.width=320;scanCanvas.height=240;
-      const scanCtx=scanCanvas.getContext('2d',{willReadFrequently:true});
-      const overlay=document.getElementById('cameraOverlay');
-      for (const id of ['cameraDie1','cameraDie2']) {
-        const sel=document.getElementById(id);
-        for(let n=1;n<=6;n++){const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);}
+// Dice vision core: local RGBA input; no DOM dependency.
+function diceVisionPass(data,w,h,cvApi=null,cream=true){
+ const N=w*h, red=new Uint8Array(N), white=new Uint8Array(N), seen=new Uint8Array(N);
+ const debug={red:0,blobs:0,pips:0,groups:[],engine:'JS geometry',reason:''};
+ for(let i=0;i<N;i++){
+   let r=data[i*4],g=data[i*4+1],b=data[i*4+2];
+   if(r>75&&r-g>35&&r-b>30&&r>g*1.32){red[i]=1;debug.red++;}
+   if(r>160&&g>150&&b>105&&r-g<35&&(!cream||g-b>19)&&g-b<65&&r-b<90)white[i]=1;
+ }
+ const points=[];
+ for(let i=0;i<N;i++){
+   if(!white[i]||seen[i])continue;
+   let q=[i],sx=0,sy=0,x0=w,x1=0,y0=h,y1=0;seen[i]=1;
+   for(let k=0;k<q.length;k++){
+     const j=q[k],x=j%w,y=Math.floor(j/w);sx+=x;sy+=y;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+     for(const t of [x>0?j-1:-1,x<w-1?j+1:-1,y>0?j-w:-1,y<h-1?j+w:-1])if(t>=0&&white[t]&&!seen[t]){seen[t]=1;q.push(t);}
+   }
+   const a=q.length,bw=x1-x0+1,bh=y1-y0+1,d=2*Math.sqrt(a/Math.PI);
+   if(a<12||d>Math.min(w,h)*.16||bw/bh<.5||bw/bh>2||a/(bw*bh)<.53)continue;
+   debug.blobs++;
+   let x=sx/a,y=sy/a,around=0,total=0;
+   for(let k=0;k<32;k++){const t=k*Math.PI/16;for(const mul of [.65,.85,1.05]){
+     const xx=Math.round(x+Math.cos(t)*d*mul),yy=Math.round(y+Math.sin(t)*d*mul);
+     if(xx>=0&&yy>=0&&xx<w&&yy<h){total++;around+=red[yy*w+xx];}
+   }}
+   if(total&&around/total>=.48) points.push({x,y,d,ring:around/total});
+ }
+ debug.pips=points.length;
+ if(points.length<2||points.length>16){debug.reason='Need 2–16 red-surrounded cream pip candidates';return {faces:[],points,debug};}
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ // Group pips by spacing relative to their physical diameter. Adjacent dice must remain separate.
+ const used=new Set(),groups=[];
+ for(let i=0;i<points.length;i++){if(used.has(i))continue;const g=[points[i]],ix=[i];used.add(i);
+   for(let k=0;k<ix.length;k++)for(let j=0;j<points.length;j++){if(used.has(j))continue;const a=points[ix[k]],b=points[j];if(Math.max(a.d,b.d)/Math.min(a.d,b.d)<1.7&&dist(a,b)<2.55*(a.d+b.d)/2){used.add(j);ix.push(j);g.push(b);}}
+   groups.push(g);
+ }
+ debug.groups=groups.map(g=>g.length);
+ const templates={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[-1,1],[1,-1],[1,1]],5:[[-1,-1],[-1,1],[0,0],[1,-1],[1,1]],6:[[-1,-1],[-1,0],[-1,1],[1,-1],[1,0],[1,1]]};
+ // Fit a rotated pip lattice, then map a square onto the face. Four outer pips
+ // permit a projective (rather than merely affine) model.
+ function solve(A,b){A=A.map((r,i)=>[...r,b[i]]);let n=b.length;for(let i=0;i<n;i++){let j=i;for(let k=i+1;k<n;k++)if(Math.abs(A[k][i])>Math.abs(A[j][i]))j=k;[A[i],A[j]]=[A[j],A[i]];let v=A[i][i];if(Math.abs(v)<1e-8)return null;for(let k=i;k<=n;k++)A[i][k]/=v;for(let j=0;j<n;j++)if(j!==i){v=A[j][i];for(let k=i;k<=n;k++)A[j][k]-=v*A[i][k];}}return A.map(r=>r[n]);}
+ function hom(src,dst){let A=[],b=[];src.forEach(([u,v],i)=>{let {x,y}=dst[i];A.push([u,v,1,0,0,0,-u*x,-v*x],[0,0,0,u,v,1,-u*y,-v*y]);b.push(x,y);});const z=solve(A,b);return z?([u,v])=>{const t=z[6]*u+z[7]*v+1;return {x:(z[0]*u+z[1]*v+z[2])/t,y:(z[3]*u+z[4]*v+z[5])/t};}:null;}
+ const faces=[];
+ const candidates=groups.map((g,i)=>({g,mask:1<<i}));
+ if(groups.length>2&&groups.length<=8){
+   for(let mask=1;mask<(1<<groups.length);mask++){
+     if((mask&(mask-1))===0)continue;
+     const g=groups.flatMap((g,i)=>mask&(1<<i)?g:[]);
+     if(g.length<=6&&g.length>=2&&g.every(p=>dist(p,g[0])<6*g[0].d))candidates.push({g,mask});
+   }
+ }
+ for(const {g,mask} of candidates){
+   const n=g.length,T=templates[n];if(!T)continue;
+   const d=g.reduce((s,p)=>s+p.d,0)/n;let best=null;
+   if(n===1){const p=g[0];best={err:0,map:([u,v])=>({x:p.x+u*d*1.25,y:p.y+v*d*1.25}),match:[p]};}
+   else for(let i=0;i<T.length;i++)for(let j=0;j<T.length;j++)if(i!==j)for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(a!==b){
+      const [u,v]=T[i],[u2,v2]=T[j],dx=u2-u,dy=v2-v,den=dx*dx+dy*dy;
+      const ex=g[b].x-g[a].x,ey=g[b].y-g[a].y,c=(ex*dx+ey*dy)/den,s=(ey*dx-ex*dy)/den,scale=Math.hypot(c,s);
+      if(scale<d*.65||scale>d*2.1)continue;
+      const tx=g[a].x-c*u+s*v,ty=g[a].y-s*u-c*v;
+      const map=([x,y])=>({x:tx+c*x-s*y,y:ty+s*x+c*y});
+      const match=[],taken=new Set();let err=0;
+      for(const t of T){const p=map(t);let k=-1,min=Infinity;g.forEach((q,i)=>{if(!taken.has(i)&&dist(p,q)<min){min=dist(p,q);k=i;}});taken.add(k);match.push(g[k]);err+=min*min;}
+      err=Math.sqrt(err/n)/d;if(!best||err<best.err)best={err,map,match};
+   }
+   if(!best||best.err>.38)continue;
+   let map=best.map, corners=T.map((p,i)=>({p,i})).filter(o=>Math.abs(o.p[0])===1&&Math.abs(o.p[1])===1);
+   if(corners.length===4){const H=hom(corners.map(o=>o.p),corners.map(o=>best.match[o.i]));if(H)map=H;}
+   const quad=[[-1.62,-1.62],[1.62,-1.62],[1.62,1.62],[-1.62,1.62]].map(map);
+   if(quad.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>=w||p.y<0||p.y>=h))continue;
+   // Red coverage inside the proposed plane guards against white dots on the background.
+   let redCount=0,all=0;
+   for(let u=-1.4;u<=1.4;u+=.15)for(let v=-1.4;v<=1.4;v+=.15){let p=map([u,v]),x=Math.round(p.x),y=Math.round(p.y);if(x>=0&&x<w&&y>=0&&y<h){redCount+=red[y*w+x];all++;}}
+   const coverage=redCount/all;if(coverage<.40)continue;
+   faces.push({mask,value:n,quad,pips:g,coverage,fit:best.err,center:map([0,0])});
+ }
+ let pair=null,bestScore=-Infinity;
+ for(let i=0;i<faces.length;i++)for(let j=i+1;j<faces.length;j++){
+   const a=faces[i],b=faces[j];
+   if((a.mask&b.mask)||((a.mask|b.mask)!==((1<<groups.length)-1)))continue;
+   const score=a.coverage+b.coverage-a.fit-b.fit;
+   if(score>bestScore){bestScore=score;pair=[a,b];}
+ }
+ const selected=pair||[];
+ selected.sort((a,b)=>a.center.x-b.center.x);
+ // OpenCV perspective rectification of the detected face polygons, with same geometry fallback.
+ if(cvApi&&selected.length===2){
+   let src=null;try{
+     src=new cvApi.Mat(h,w,cvApi.CV_8UC4);src.data.set(data);
+     for(const face of selected){let from=null,to=null,M=null,dst=null;
+       try{from=cvApi.matFromArray(4,1,cvApi.CV_32FC2,face.quad.flatMap(p=>[p.x,p.y]));to=cvApi.matFromArray(4,1,cvApi.CV_32FC2,[0,0,95,0,95,95,0,95]);M=cvApi.getPerspectiveTransform(from,to);dst=new cvApi.Mat();cvApi.warpPerspective(src,dst,M,new cvApi.Size(96,96));face.rectified=new Uint8ClampedArray(dst.data);debug.engine='OpenCV.js perspective + JS pip lattice';}
+       finally{for(const m of [from,to,M,dst])if(m)m.delete();}
+     }
+   }catch(e){debug.cvError=String(e.message||e);}finally{if(src)src.delete();}
+ }
+ debug.reason=selected.length===2?'Two valid pip lattices':'Need exactly two distinct valid faces; separate dice / improve lighting';
+ return {faces:selected,points,debug,valid:selected.length===2};
+}
+function diceVision(data,w,h,cvApi=null){
+ const a=diceVisionPass(data,w,h,cvApi,true);if(a.valid)return a;
+ const b=diceVisionPass(data,w,h,cvApi,false);return b.valid?b:(a.debug.pips>=b.debug.pips?a:b);
+}
+
+      // v4.8 camera controller: real dice never pass through controlled virtual outcomes.
+      const camera={stream:null,active:false,starting:false,epoch:0,raf:0,lastTs:0,previous:null,stable:0,key:'',motionFrames:0,waiting:true,locked:false,acceptedSignature:null,acceptedFaces:null,cv:null,cvState:'not loaded',lastResult:null};
+      const $cam=id=>document.getElementById(id);
+      const video=$cam('cameraVideo'), overlay=$cam('cameraOverlay');
+      const scanCanvas=document.createElement('canvas'), ctx=scanCanvas.getContext('2d',{willReadFrequently:true});
+      const screen=$cam('cameraPreview'), msg=t=>$cam('cameraStatus').textContent=t;
+      const panel=$cam('cameraPanel');
+      for(const id of ['cameraDie1','cameraDie2'])for(let i=1;i<=6;i++){let o=document.createElement('option');o.value=i;o.textContent=i;$cam(id).appendChild(o);}
+      function loadCV(){
+        if(camera.cvState!=='not loaded')return;
+        camera.cvState='loading';
+        const script=document.createElement('script');script.src='https://docs.opencv.org/4.10.0/opencv.js';script.async=true;
+        script.onload=async()=>{try{let cv=window.cv;if(cv&&typeof cv.then==='function')cv=await cv;
+          if(cv&&cv.Mat) {camera.cv=cv;camera.cvState='ready';}
+          else if(cv){cv.onRuntimeInitialized=()=>{camera.cv=cv;camera.cvState='ready';};}
+          else camera.cvState='unavailable';
+        }catch(e){camera.cvState='unavailable';}};
+        script.onerror=()=>{camera.cvState='unavailable; JS fallback';};document.head.appendChild(script);
       }
-      function cameraMessage(msg){status.textContent=msg;}
+      function disarmVirtual(){state.sevenTarget=null;state.sevenTargetStart=0;refreshSevenTargetStatus();saveSession();}
       function stopCamera(){
-        camera.active=false;camera.armed=false;cancelAnimationFrame(camera.raf);
-        if(camera.stream) camera.stream.getTracks().forEach(t=>t.stop());
-        camera.stream=null;video.srcObject=null;cameraMessage('Camera stopped');
+        camera.epoch++;camera.active=false;camera.starting=false;cancelAnimationFrame(camera.raf);
+        if(camera.stream)camera.stream.getTracks().forEach(t=>t.stop());camera.stream=null;video.srcObject=null;
+        camera.previous=null;camera.stable=0;camera.waiting=true;camera.locked=false;camera.motionFrames=0;
+        overlay.getContext('2d').clearRect(0,0,overlay.width,overlay.height);
+        el.btnRoll.disabled=state.isRolling;msg('Camera stopped · virtual ROLL available');
       }
-      document.getElementById('cameraToggle').onclick=()=>document.getElementById('cameraPanel').classList.toggle('hidden');
-      document.getElementById('cameraClose').onclick=()=>{stopCamera();document.getElementById('cameraPanel').classList.add('hidden');};
-      document.getElementById('cameraStop').onclick=stopCamera;
-      document.getElementById('cameraArm').onclick=()=>{camera.armed=true;camera.moved=false;camera.stable=0;camera.lastKey='';cameraMessage('Re-armed: move/roll dice, then let them stop.');};
-      document.getElementById('cameraStart').onclick=async()=>{
-        stopCamera();
-        if(!navigator.mediaDevices?.getUserMedia){cameraMessage('Camera API unavailable. Open from HTTPS or localhost in Safari/Chrome.');return;}
-        try{
-          camera.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
-          video.srcObject=camera.stream;await video.play();camera.active=true;camera.armed=true;camera.moved=false;camera.stable=0;camera.lastFrame=null;
-          cameraMessage('Camera ready. Roll dice visibly to trigger automatic recognition.');camera.raf=requestAnimationFrame(scanCamera);
-        }catch(e){cameraMessage('Camera permission/error: '+e.message);}
-      };
-      function detectDice(data,w,h){
-        // Identify red regions and white spots in upper half of each red bounding region.
-        // Two separated dice are required. This heuristic may reject translucent/reflective dice.
-        const red=new Uint8Array(w*h);let xs=[];
+      function motionSignature(data,w,h){
+        // Red-object-weighted motion grid. Avoid diluting two small dice in a large static frame.
+        const a=new Uint8Array(40*40);
         for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){
-          const i=y*w+x,k=i*4,r=data[k],g=data[k+1],b=data[k+2];
-          if(r>75&&r>g*1.42&&r>b*1.24&&r-g>32){red[i]=1;xs.push(x);}
-        }
-        if(xs.length<130)return null;
-        xs.sort((a,b)=>a-b);const median=xs[Math.floor(xs.length/2)];
-        const halves=[[],[]];
-        for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2)if(red[y*w+x])halves[x<median?0:1].push([x,y]);
-        const values=[];
-        for(const pts of halves){
-          if(pts.length<55)return null;
-          const xx=pts.map(p=>p[0]), yy=pts.map(p=>p[1]);
-          const x0=Math.min(...xx),x1=Math.max(...xx),y0=Math.min(...yy),y1=Math.max(...yy);
-          if(x1-x0<22||y1-y0<22)return null;
-          // Top-face estimate is deliberately conservative: upper ~58% of red region.
-          const top=y0+(y1-y0)*.58;
-          const white=new Uint8Array(w*h);
-          for(let y=y0;y<=top;y++)for(let x=x0;x<=x1;x++){
-            const k=(y*w+x)*4,r=data[k],g=data[k+1],b=data[k+2];
-            if(r>175&&g>165&&b>155&&Math.max(r,g,b)-Math.min(r,g,b)<75)white[y*w+x]=1;
-          }
-          const seen=new Uint8Array(w*h);let count=0;
-          for(let y=y0;y<=top;y++)for(let x=x0;x<=x1;x++){
-            const start=y*w+x;if(!white[start]||seen[start])continue;
-            const q=[start];seen[start]=1;let area=0,minx=x,maxx=x,miny=y,maxy=y;
-            for(let head=0;head<q.length;head++){
-              const z=q[head],cx=z%w,cy=(z/w)|0;area++;minx=Math.min(minx,cx);maxx=Math.max(maxx,cx);miny=Math.min(miny,cy);maxy=Math.max(maxy,cy);
-              for(const t of [z-1,z+1,z-w,z+w])if(t>=0&&t<w*h&&!seen[t]&&white[t]&&Math.abs(t%w-cx)<=1){seen[t]=1;q.push(t);}
-            }
-            const bw=maxx-minx+1,bh=maxy-miny+1;
-            if(area>=5&&area<=350&&bw>=2&&bh>=2&&bw/bh>.45&&bw/bh<2.1)count++;
-          }
-          if(count<1||count>6)return null;
-          values.push(count);
-        }
-        return values;
+          const i=(y*w+x)*4,r=data[i],g=data[i+1],b=data[i+2];
+          if(r>75&&r-g>35&&r-b>30&&r>g*1.32){const k=Math.min(39,Math.floor(y/h*40))*40+Math.min(39,Math.floor(x/w*40));a[k]=Math.min(255,a[k]+1);}
+        }return a;
+      }
+      function difference(a,b){if(!a||!b)return 0;let diff=0,total=0;for(let i=0;i<a.length;i++){diff+=Math.abs(a[i]-b[i]);total+=Math.max(a[i],b[i]);}return diff/Math.max(1,total);}
+      function drawResult(result,w,h){
+        overlay.width=w;overlay.height=h;const c=overlay.getContext('2d');c.clearRect(0,0,w,h);
+        const debug=$cam('cameraDebug').checked;c.lineWidth=Math.max(2,w/230);c.font='bold '+Math.max(15,w/25)+'px sans-serif';
+        if(debug){for(const p of result.points){c.strokeStyle='#ffe08b';c.beginPath();c.arc(p.x,p.y,p.d/2+2,0,2*Math.PI);c.stroke();}}
+        for(const f of result.faces){c.strokeStyle='#38ff97';c.beginPath();f.quad.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.stroke();c.fillStyle='#38ff97';c.fillText(String(f.value),f.center.x-5,Math.max(20,Math.min(...f.quad.map(p=>p.y))-5));}
+        $cam('cameraDebugText').hidden=!debug;
+        $cam('cameraDebugText').textContent='OpenCV: '+camera.cvState+' | '+result.debug.engine+'\nRed pixels: '+result.debug.red+' | pip candidates: '+result.debug.pips+' | groups: '+result.debug.groups.join(',')+'\n'+result.debug.reason+'\n'+result.faces.map(f=>'Die '+f.value+' fit '+f.fit.toFixed(2)+'; red '+Math.round(f.coverage*100)+'%').join(' | ')+(result.debug.cvError?'\n'+result.debug.cvError:'');
+        for(let i=0;i<2;i++){const canvas=$cam('rectified'+i);canvas.hidden=!(debug&&result.faces[i]?.rectified);if(!canvas.hidden){canvas.width=96;canvas.height=96;canvas.getContext('2d').putImageData(new ImageData(result.faces[i].rectified,96,96),0,0);}}
+      }
+      function capture(source){
+        const sw=source.videoWidth||source.naturalWidth,sh=source.videoHeight||source.naturalHeight;
+        if(!sw||!sh)return null;
+        const scale=Math.min(1,640/Math.max(sw,sh));scanCanvas.width=Math.round(sw*scale);scanCanvas.height=Math.round(sh*scale);
+        ctx.drawImage(source,0,0,scanCanvas.width,scanCanvas.height);
+        return ctx.getImageData(0,0,scanCanvas.width,scanCanvas.height);
+      }
+      function recognize(im){const r=diceVision(im.data,im.width,im.height,camera.cv);camera.lastResult=r;drawResult(r,im.width,im.height);return r;}
+      let manualEditing=false;
+      for(const id of ['cameraDie1','cameraDie2']){ $cam(id).addEventListener('change',()=>{manualEditing=true;$cam('cameraAuto').checked=false;}); }
+      $cam('cameraAuto').addEventListener('change',()=>{if($cam('cameraAuto').checked)manualEditing=false;});
+      function populate(r){if(r.valid){if(!manualEditing){$cam('cameraDie1').value=r.faces[0].value;$cam('cameraDie2').value=r.faces[1].value;}$cam('cameraReading').textContent=r.faces.map(f=>f.value).join(' + ')+' = '+r.faces.reduce((n,f)=>n+f.value,0);}else $cam('cameraReading').textContent='—';}
+      function commitCamera(a,b,signature){
+        if(state.isRolling||![1,2,3,4,5,6].includes(a)||![1,2,3,4,5,6].includes(b))return false;
+        disarmVirtual();
+        const ok=applyDiceResult(a,b,'camera');
+        if(ok){camera.locked=true;camera.waiting=true;camera.stable=0;camera.motionFrames=0;camera.acceptedSignature=signature;camera.acceptedFaces=camera.lastResult?.faces||null;msg('SETTLED '+a+' + '+b+' = '+(a+b)+' · waiting for new dice movement.');}
+        return ok;
       }
       function scanCamera(ts){
         if(!camera.active)return;
         camera.raf=requestAnimationFrame(scanCamera);
-        if(camera.busy||!video.videoWidth||!ts||ts-(camera.lastTs||0)<180)return;
-        camera.lastTs=ts;camera.busy=true;
+        if(ts-camera.lastTs<220||state.isRolling)return;camera.lastTs=ts;
         try{
-          scanCtx.drawImage(video,0,0,320,240);
-          const im=scanCtx.getImageData(0,0,320,240),data=im.data;
-          let motion=0,steps=0;
-          if(camera.lastFrame)for(let i=0;i<data.length;i+=64){motion+=Math.abs(data[i]-camera.lastFrame[i])+Math.abs(data[i+1]-camera.lastFrame[i+1]);steps++;}
-          camera.lastFrame=new Uint8ClampedArray(data);
-          const avg=steps?motion/(2*steps):0;
-          if(avg>11){camera.moved=true;camera.stable=0;camera.lastKey='';cameraMessage('Dice moving… waiting for stable result');return;}
-          if(!camera.armed||!camera.moved){cameraMessage('Ready: move/roll the dice to start detection');return;}
-          const pair=detectDice(data,320,240);
-          if(!pair){camera.stable=0;cameraMessage('Dice stopped, but top faces unclear. Adjust angle/lighting or enter values manually.');return;}
-          const key=pair.join(',');camera.stable=key===camera.lastKey?camera.stable+1:1;camera.lastKey=key;
-          cameraMessage(`Candidate ${pair[0]} + ${pair[1]} = ${pair[0]+pair[1]} · stable ${camera.stable}/7`);
-          if(camera.stable>=7){
-            camera.armed=false;camera.moved=false;camera.lastAccepted=key;
-            document.getElementById('cameraDie1').value=pair[0];document.getElementById('cameraDie2').value=pair[1];
-            const ok=applyDiceResult(pair[0],pair[1],'camera');
-            cameraMessage(ok?`AUTO SETTLED ${pair[0]} + ${pair[1]} = ${pair[0]+pair[1]}. Review result; RE-ARM for next throw.`:'Unable to settle. Check table minimums; use manual correction.');
+          const im=capture(video);if(!im)return;const sig=motionSignature(im.data,im.width,im.height);
+          const motion=difference(sig,camera.previous),fromAccepted=difference(sig,camera.acceptedSignature);
+          const hadPrevious=!!camera.previous;camera.previous=sig;
+          const r=recognize(im), key=r.valid?r.faces.map(f=>f.value).join(','):'';
+          // Same stationary outcome is never resettled. A new red-object change or disappearance must be observed.
+          if(hadPrevious&&motion>.18){camera.motionFrames++;camera.stable=0;camera.key='';
+            if(camera.motionFrames>=2||motion>.48){camera.waiting=false;camera.locked=false;}
+            msg('Dice moving · waiting for stillness');return;
           }
-        }catch(e){cameraMessage('Camera detection error: '+e.message);}finally{camera.busy=false;}
+          if(!r.valid){camera.stable=0;camera.key='';if(camera.locked&&fromAccepted>.60){camera.waiting=false;camera.locked=false;}msg(r.debug.reason);return;}
+          populate(r);
+          if(camera.waiting||camera.locked){msg('Reading available · '+(camera.locked?'last roll settled; move dice for next roll':'move dice or use DETECT NOW / manual apply'));return;}
+          if(motion>.065){camera.stable=0;return;}
+          camera.stable=key===camera.key?camera.stable+1:1;camera.key=key;
+          msg('Stable '+camera.stable+'/6 · '+key.replace(',',' + '));
+          if(camera.stable>=6&&$cam('cameraAuto').checked){
+            // Keep duplicate lock even if settlement fails. Manual correction remains available.
+            camera.locked=true;camera.waiting=true;
+            if(!commitCamera(r.faces[0].value,r.faces[1].value,sig))msg('Not settled · check table minimum or apply manually.');
+          }
+        }catch(e){msg('Detection error: '+e.message);}
       }
-      document.getElementById('cameraApply').onclick=()=>{
-        const d1=Number(document.getElementById('cameraDie1').value),d2=Number(document.getElementById('cameraDie2').value);
-        if(cameraUndoAllowed)document.getElementById('cameraUndo').click();
-        if(applyDiceResult(d1,d2,'camera')){camera.armed=false;camera.moved=false;cameraMessage(`MANUAL SETTLED ${d1}+${d2}=${d1+d2}. Press RE-ARM for next throw.`);}
+      $cam('cameraToggle').onclick=()=>{const hidden=panel.classList.contains('hidden');if(hidden){panel.classList.remove('hidden');panel.scrollIntoView({block:'start',behavior:'smooth'});loadCV();}else{stopCamera();panel.classList.add('hidden');}};
+      $cam('cameraClose').onclick=()=>{stopCamera();panel.classList.add('hidden');};
+      $cam('cameraStop').onclick=stopCamera;
+      $cam('cameraArm').onclick=()=>{camera.waiting=true;camera.locked=false;camera.stable=0;camera.motionFrames=0;camera.previous=null;msg('Re-armed · move dice before auto settlement.');};
+      $cam('cameraStart').onclick=async()=>{
+        if(state.isRolling||camera.starting)return;stopCamera();loadCV();
+        if(!navigator.mediaDevices?.getUserMedia){msg('Camera unavailable. Open HTTPS in Chrome/Safari and allow camera permission.');return;}
+        const epoch=camera.epoch;camera.starting=true;
+        try{
+          const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+          if(epoch!==camera.epoch){stream.getTracks().forEach(t=>t.stop());return;}
+          camera.stream=stream;video.srcObject=stream;video.hidden=false;$cam('cameraPhoto').hidden=true;await video.play();
+          if(epoch!==camera.epoch)return;
+          camera.active=true;camera.waiting=true;camera.locked=false;camera.previous=null;camera.stable=0;camera.motionFrames=0;camera.lastTs=0;
+          disarmVirtual();el.btnRoll.disabled=true;msg('Camera ready · position dice, DETECT NOW to preview or roll dice.');camera.raf=requestAnimationFrame(scanCamera);
+        }catch(e){if(epoch===camera.epoch){stopCamera();msg('Camera permission/error: '+e.message);}}finally{if(epoch===camera.epoch)camera.starting=false;}
       };
-      document.getElementById('cameraUndo').onclick=()=>{
-        if(!cameraUndoAllowed||!lastCameraSnapshot){cameraMessage('No eligible camera roll to undo.');return;}
-        Object.assign(state,JSON.parse(JSON.stringify(lastCameraSnapshot)));
-        cameraUndoAllowed=false;lastCameraSnapshot=null;
-        camera.armed=false;camera.moved=false;
-        renderUI();saveSession();refreshSevenTargetStatus();
-        cameraMessage('Last camera roll undone. Select corrected dice and APPLY, or RE-ARM.');
+      $cam('cameraDetect').onclick=()=>{
+        manualEditing=false;
+        try{const src=camera.active?video:$cam('cameraPhoto');const im=capture(src);if(!im){msg('Start camera or load a test photo first.');return;}const r=recognize(im);populate(r);msg(r.valid?'DETECTED · preview only. APPLY NEW RESULT to settle.':r.debug.reason);}
+        catch(e){msg('Detect failed: '+e.message);}
       };
-      document.querySelectorAll('[data-bet],#btnUndo,#btnClear,#btnRebet,#btnDouble,#btnRebuy,#btnRoll').forEach(x=>x.addEventListener('click',()=>{cameraUndoAllowed=false;}, {capture:true}));
+      $cam('cameraFile').onchange=e=>{
+        const file=e.target.files[0];if(!file)return;stopCamera();loadCV();
+        const photo=$cam('cameraPhoto'),url=URL.createObjectURL(file);photo.onload=()=>{URL.revokeObjectURL(url);video.hidden=true;photo.hidden=false;$cam('cameraDetect').click();};photo.onerror=()=>{URL.revokeObjectURL(url);msg('Cannot open image');};photo.src=url;
+      };
+      $cam('cameraApply').onclick=()=>{
+        if(camera.locked){msg('Already settled. Use CORRECT LAST or RE-ARM for a new throw.');return;}
+        const a=Number($cam('cameraDie1').value),b=Number($cam('cameraDie2').value);
+        if(confirm('Settle a NEW virtual dice result '+a+' + '+b+'?'))commitCamera(a,b,camera.previous);
+      };
+      function undoCamera(){
+        if(state.isRolling||!cameraUndoAllowed||!lastCameraSnapshot){msg('Cannot undo: later table changes or rolls exist.');return false;}
+        Object.assign(state,JSON.parse(JSON.stringify(lastCameraSnapshot)));cameraUndoAllowed=false;lastCameraSnapshot=null;
+        camera.locked=false;camera.waiting=true;camera.stable=0;camera.motionFrames=0;
+        el.lastRollTotal.textContent=state.rollHistory.length?String(state.rollHistory[0]):'—';
+        renderUI();refreshSevenTargetStatus();saveSession();return true;
+      }
+      $cam('cameraUndo').onclick=()=>{if(confirm('Undo last camera settlement?')&&undoCamera())msg('Undone · enter corrected result and APPLY.');};
+      $cam('cameraCorrect').onclick=()=>{
+        const a=Number($cam('cameraDie1').value),b=Number($cam('cameraDie2').value);
+        if(confirm('Replace last camera result with '+a+' + '+b+'?')&&undoCamera())commitCamera(a,b,camera.previous);
+      };
+      document.addEventListener('click',e=>{if(e.target.closest('[data-bet],#btnUndo,#btnClear,#btnRebet,#btnDouble,#btnRebuy,#btnRoll,#btnKeepComeOutWin,#btnToggleAllOff,#btnSevenTarget,#btnResetSession'))cameraUndoAllowed=false;},true);
       window.addEventListener('pagehide',stopCamera);
-
+      document.addEventListener('visibilitychange',()=>{if(document.hidden&&camera.active)stopCamera();});
       // Initial Dice angle & UI render
       el.die1.style.transform = FACE_ROTATIONS[6];
       el.die2.style.transform = FACE_ROTATIONS[1];
