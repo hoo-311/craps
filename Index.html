@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, " />
-  <title>Cotai VIP Craps Mobile v4.8 · Camera Lab</title>
+  <title>Cotai VIP Craps Mobile v4.8.1 · Camera Lab (Performance Fix)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -448,7 +448,7 @@
   <!-- MAIN CRAPS BETTING TABLE (MOBILE-OPTIMIZED PORTRAIT LAYOUT) -->
   <main class="flex-1 w-full max-w-lg mx-auto px-2.5 pb-2 flex flex-col gap-2 overflow-y-auto">
     <section id="cameraPanel" class="hidden rounded-xl border border-amber-400/70 bg-[#04251b] p-3 space-y-2 shrink-0">
-      <div class="flex justify-between items-center"><strong class="text-amber-300 text-sm">LIVE DICE CAMERA · v4.8 BETA</strong><button id="cameraClose" class="text-amber-200 border rounded px-3 py-1">✕</button></div>
+      <div class="flex justify-between items-center"><strong class="text-amber-300 text-sm">LIVE DICE CAMERA · v4.8.1</strong><button id="cameraClose" class="text-amber-200 border rounded px-3 py-1">✕</button></div>
       <div id="cameraPreview" style="position:relative;width:100%;background:#000;border-radius:8px;overflow:hidden;line-height:0">
        <video id="cameraVideo" autoplay muted playsinline style="display:block;width:100%;height:auto;max-height:42vh;object-fit:contain"></video>
        <img id="cameraPhoto" hidden alt="Local test image" style="width:100%;height:auto;max-height:42vh;object-fit:contain">
@@ -602,7 +602,7 @@
 
   </main>
 
-  <div class="w-full max-w-lg mx-auto px-3 pb-2"><button id="cameraToggle" class="w-full border border-amber-400 rounded-lg bg-[#5c0d14] text-amber-200 py-2 text-xs font-bold">📷 LIVE CAMERA · v4.8</button></div>
+  <div class="w-full max-w-lg mx-auto px-3 pb-2"><button id="cameraToggle" class="w-full border border-amber-400 rounded-lg bg-[#5c0d14] text-amber-200 py-2 text-xs font-bold">📷 LIVE CAMERA · v4.8.1</button></div>
   <!-- BOTTOM CHIP SELECTOR & ACTION DECK -->
   <footer class="w-full bg-gradient-to-t from-[#020e0a] via-[#041d15] to-[#062b20] border-t border-[#e5b84b]/60 px-2 pt-2 pb-3 shadow-2xl z-30">
     <div class="max-w-lg mx-auto flex flex-col gap-2">
@@ -2120,6 +2120,7 @@
 
 // Dice vision core: local RGBA input; no DOM dependency.
 function diceVisionPass(data,w,h,cvApi=null,cream=true){
+ const deadline=Date.now()+600;
  const N=w*h, red=new Uint8Array(N), white=new Uint8Array(N), seen=new Uint8Array(N);
  const debug={red:0,blobs:0,pips:0,groups:[],engine:'JS geometry',reason:''};
  for(let i=0;i<N;i++){
@@ -2170,10 +2171,12 @@ function diceVisionPass(data,w,h,cvApi=null,cream=true){
    }
  }
  for(const {g,mask} of candidates){
+   if(Date.now()>deadline){debug.reason="Scene too complex. Separate dice, use plain background, retry.";return {faces:[],points,debug,valid:false};}
    const n=g.length,T=templates[n];if(!T)continue;
    const d=g.reduce((s,p)=>s+p.d,0)/n;let best=null;
    if(n===1){const p=g[0];best={err:0,map:([u,v])=>({x:p.x+u*d*1.25,y:p.y+v*d*1.25}),match:[p]};}
    else for(let i=0;i<T.length;i++)for(let j=0;j<T.length;j++)if(i!==j)for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(a!==b){
+      if(Date.now()>deadline){debug.reason="Scene too complex. Try again.";return {faces:[],points,debug,valid:false};}
       const [u,v]=T[i],[u2,v2]=T[j],dx=u2-u,dy=v2-v,den=dx*dx+dy*dy;
       const ex=g[b].x-g[a].x,ey=g[b].y-g[a].y,c=(ex*dx+ey*dy)/den,s=(ey*dx-ex*dy)/den,scale=Math.hypot(c,s);
       if(scale<d*.65||scale>d*2.1)continue;
@@ -2222,27 +2225,39 @@ function diceVision(data,w,h,cvApi=null){
 }
 
       // v4.8 camera controller: real dice never pass through controlled virtual outcomes.
-      const camera={stream:null,active:false,starting:false,epoch:0,raf:0,lastTs:0,previous:null,stable:0,key:'',motionFrames:0,waiting:true,locked:false,acceptedSignature:null,acceptedFaces:null,cv:null,cvState:'not loaded',lastResult:null};
+      const camera={stream:null,active:false,starting:false,epoch:0,raf:0,lastTs:0,previous:null,stable:0,key:'',motionFrames:0,waiting:true,locked:false,acceptedSignature:null,acceptedFaces:null,cv:null,cvState:'paused (performance fix)',lastResult:null,scanning:false,analysisGeneration:0};
       const $cam=id=>document.getElementById(id);
       const video=$cam('cameraVideo'), overlay=$cam('cameraOverlay');
       const scanCanvas=document.createElement('canvas'), ctx=scanCanvas.getContext('2d',{willReadFrequently:true});
-      const screen=$cam('cameraPreview'), msg=t=>$cam('cameraStatus').textContent=t;
+      const screen=$cam('cameraPreview'), msg=t=>{if($cam('cameraStatus').textContent!==t)$cam('cameraStatus').textContent=t;};
       const panel=$cam('cameraPanel');
       for(const id of ['cameraDie1','cameraDie2'])for(let i=1;i<=6;i++){let o=document.createElement('option');o.value=i;o.textContent=i;$cam(id).appendChild(o);}
-      function loadCV(){
-        if(camera.cvState!=='not loaded')return;
-        camera.cvState='loading';
-        const script=document.createElement('script');script.src='https://docs.opencv.org/4.10.0/opencv.js';script.async=true;
-        script.onload=async()=>{try{let cv=window.cv;if(cv&&typeof cv.then==='function')cv=await cv;
-          if(cv&&cv.Mat) {camera.cv=cv;camera.cvState='ready';}
-          else if(cv){cv.onRuntimeInitialized=()=>{camera.cv=cv;camera.cvState='ready';};}
-          else camera.cvState='unavailable';
-        }catch(e){camera.cvState='unavailable';}};
-        script.onerror=()=>{camera.cvState='unavailable; JS fallback';};document.head.appendChild(script);
+      // v4.8.1: run computer vision in an isolated worker. OpenCV/WASM is
+      // deliberately disabled on the live path while Android startup is investigated.
+      let visionWorker=null, pendingVision=null;
+      function terminateVision(){
+        if(visionWorker){visionWorker.terminate();visionWorker=null;}
+        if(pendingVision){clearTimeout(pendingVision.timer);const p=pendingVision;pendingVision=null;p.reject(new Error('Scan cancelled'));}
+      }
+      function runVision(im){
+        if(typeof Worker==='undefined')return Promise.reject(new Error('Background scan unavailable; use manual dice entry.'));
+        if(pendingVision)return Promise.reject(new Error('Scan busy'));
+        if(!visionWorker){
+          const workerCode=diceVisionPass.toString()+'\n'+diceVision.toString()+'\nself.onmessage=e=>{try{const {data,w,h}=e.data;self.postMessage({result:diceVision(data,w,h,null)});}catch(err){self.postMessage({error:String(err.message||err)});}};';
+          const url=URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'}));
+          try{visionWorker=new Worker(url);}finally{URL.revokeObjectURL(url);}
+          visionWorker.onmessage=e=>{if(!pendingVision)return;const p=pendingVision;pendingVision=null;clearTimeout(p.timer);if(e.data.error)p.reject(new Error(e.data.error));else p.resolve(e.data.result);};
+          visionWorker.onerror=e=>{terminateVision();};
+        }
+        return new Promise((resolve,reject)=>{
+          const timer=setTimeout(()=>{terminateVision();msg('Scan timed out. Reposition dice or use manual entry.');},2500);
+          pendingVision={resolve,reject,timer};
+          try{visionWorker.postMessage({data:im.data,w:im.width,h:im.height},[im.data.buffer]);}catch(e){terminateVision();}
+        });
       }
       function disarmVirtual(){state.sevenTarget=null;state.sevenTargetStart=0;refreshSevenTargetStatus();saveSession();}
       function stopCamera(){
-        camera.epoch++;camera.active=false;camera.starting=false;cancelAnimationFrame(camera.raf);
+        camera.epoch++;camera.analysisGeneration++;camera.scanning=false;terminateVision();camera.active=false;camera.starting=false;cancelAnimationFrame(camera.raf);
         if(camera.stream)camera.stream.getTracks().forEach(t=>t.stop());camera.stream=null;video.srcObject=null;
         camera.previous=null;camera.stable=0;camera.waiting=true;camera.locked=false;camera.motionFrames=0;
         overlay.getContext('2d').clearRect(0,0,overlay.width,overlay.height);
@@ -2258,22 +2273,22 @@ function diceVision(data,w,h,cvApi=null){
       }
       function difference(a,b){if(!a||!b)return 0;let diff=0,total=0;for(let i=0;i<a.length;i++){diff+=Math.abs(a[i]-b[i]);total+=Math.max(a[i],b[i]);}return diff/Math.max(1,total);}
       function drawResult(result,w,h){
-        overlay.width=w;overlay.height=h;const c=overlay.getContext('2d');c.clearRect(0,0,w,h);
+        if(overlay.width!==w)overlay.width=w;if(overlay.height!==h)overlay.height=h;const c=overlay.getContext('2d');c.clearRect(0,0,w,h);
         const debug=$cam('cameraDebug').checked;c.lineWidth=Math.max(2,w/230);c.font='bold '+Math.max(15,w/25)+'px sans-serif';
         if(debug){for(const p of result.points){c.strokeStyle='#ffe08b';c.beginPath();c.arc(p.x,p.y,p.d/2+2,0,2*Math.PI);c.stroke();}}
         for(const f of result.faces){c.strokeStyle='#38ff97';c.beginPath();f.quad.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.stroke();c.fillStyle='#38ff97';c.fillText(String(f.value),f.center.x-5,Math.max(20,Math.min(...f.quad.map(p=>p.y))-5));}
         $cam('cameraDebugText').hidden=!debug;
-        $cam('cameraDebugText').textContent='OpenCV: '+camera.cvState+' | '+result.debug.engine+'\nRed pixels: '+result.debug.red+' | pip candidates: '+result.debug.pips+' | groups: '+result.debug.groups.join(',')+'\n'+result.debug.reason+'\n'+result.faces.map(f=>'Die '+f.value+' fit '+f.fit.toFixed(2)+'; red '+Math.round(f.coverage*100)+'%').join(' | ')+(result.debug.cvError?'\n'+result.debug.cvError:'');
+        if(debug)$cam('cameraDebugText').textContent='OpenCV: '+camera.cvState+' | '+result.debug.engine+'\nRed pixels: '+result.debug.red+' | pip candidates: '+result.debug.pips+' | groups: '+result.debug.groups.join(',')+'\n'+result.debug.reason+'\n'+result.faces.map(f=>'Die '+f.value+' fit '+f.fit.toFixed(2)+'; red '+Math.round(f.coverage*100)+'%').join(' | ')+(result.debug.cvError?'\n'+result.debug.cvError:'');
         for(let i=0;i<2;i++){const canvas=$cam('rectified'+i);canvas.hidden=!(debug&&result.faces[i]?.rectified);if(!canvas.hidden){canvas.width=96;canvas.height=96;canvas.getContext('2d').putImageData(new ImageData(result.faces[i].rectified,96,96),0,0);}}
       }
       function capture(source){
         const sw=source.videoWidth||source.naturalWidth,sh=source.videoHeight||source.naturalHeight;
         if(!sw||!sh)return null;
-        const scale=Math.min(1,640/Math.max(sw,sh));scanCanvas.width=Math.round(sw*scale);scanCanvas.height=Math.round(sh*scale);
+        const scale=Math.min(1,640/Math.max(sw,sh));const w=Math.round(sw*scale),h=Math.round(sh*scale);if(scanCanvas.width!==w)scanCanvas.width=w;if(scanCanvas.height!==h)scanCanvas.height=h;
         ctx.drawImage(source,0,0,scanCanvas.width,scanCanvas.height);
         return ctx.getImageData(0,0,scanCanvas.width,scanCanvas.height);
       }
-      function recognize(im){const r=diceVision(im.data,im.width,im.height,camera.cv);camera.lastResult=r;drawResult(r,im.width,im.height);return r;}
+      async function recognize(im,generation){const w=im.width,h=im.height,r=await runVision(im);if(generation!==camera.analysisGeneration)return null;camera.lastResult=r;drawResult(r,w,h);return r;}
       let manualEditing=false;
       for(const id of ['cameraDie1','cameraDie2']){ $cam(id).addEventListener('change',()=>{manualEditing=true;$cam('cameraAuto').checked=false;}); }
       $cam('cameraAuto').addEventListener('change',()=>{if($cam('cameraAuto').checked)manualEditing=false;});
@@ -2285,20 +2300,20 @@ function diceVision(data,w,h,cvApi=null){
         if(ok){camera.locked=true;camera.waiting=true;camera.stable=0;camera.motionFrames=0;camera.acceptedSignature=signature;camera.acceptedFaces=camera.lastResult?.faces||null;msg('SETTLED '+a+' + '+b+' = '+(a+b)+' · waiting for new dice movement.');}
         return ok;
       }
-      function scanCamera(ts){
+      async function scanCamera(ts){
         if(!camera.active)return;
         camera.raf=requestAnimationFrame(scanCamera);
-        if(ts-camera.lastTs<220||state.isRolling)return;camera.lastTs=ts;
+        if(ts-camera.lastTs<360||state.isRolling||camera.scanning)return;camera.lastTs=ts;camera.scanning=true;const generation=camera.analysisGeneration;
         try{
           const im=capture(video);if(!im)return;const sig=motionSignature(im.data,im.width,im.height);
           const motion=difference(sig,camera.previous),fromAccepted=difference(sig,camera.acceptedSignature);
           const hadPrevious=!!camera.previous;camera.previous=sig;
-          const r=recognize(im), key=r.valid?r.faces.map(f=>f.value).join(','):'';
           // Same stationary outcome is never resettled. A new red-object change or disappearance must be observed.
           if(hadPrevious&&motion>.18){camera.motionFrames++;camera.stable=0;camera.key='';
             if(camera.motionFrames>=2||motion>.48){camera.waiting=false;camera.locked=false;}
             msg('Dice moving · waiting for stillness');return;
           }
+          const r=await recognize(im,generation);if(!r||!camera.active||generation!==camera.analysisGeneration)return;const key=r.valid?r.faces.map(f=>f.value).join(','):'';
           if(!r.valid){camera.stable=0;camera.key='';if(camera.locked&&fromAccepted>.60){camera.waiting=false;camera.locked=false;}msg(r.debug.reason);return;}
           populate(r);
           if(camera.waiting||camera.locked){msg('Reading available · '+(camera.locked?'last roll settled; move dice for next roll':'move dice or use DETECT NOW / manual apply'));return;}
@@ -2310,14 +2325,15 @@ function diceVision(data,w,h,cvApi=null){
             camera.locked=true;camera.waiting=true;
             if(!commitCamera(r.faces[0].value,r.faces[1].value,sig))msg('Not settled · check table minimum or apply manually.');
           }
-        }catch(e){msg('Detection error: '+e.message);}
+        }catch(e){if(generation===camera.analysisGeneration){camera.stable=0;msg('Detection error: '+e.message);}}finally{if(generation===camera.analysisGeneration)camera.scanning=false;}
       }
-      $cam('cameraToggle').onclick=()=>{const hidden=panel.classList.contains('hidden');if(hidden){panel.classList.remove('hidden');panel.scrollIntoView({block:'start',behavior:'smooth'});loadCV();}else{stopCamera();panel.classList.add('hidden');}};
+      $cam('cameraToggle').onclick=()=>{const hidden=panel.classList.contains('hidden');if(hidden){panel.classList.remove('hidden');panel.scrollIntoView({block:'start',behavior:'smooth'});}else{stopCamera();panel.classList.add('hidden');}};
       $cam('cameraClose').onclick=()=>{stopCamera();panel.classList.add('hidden');};
       $cam('cameraStop').onclick=stopCamera;
-      $cam('cameraArm').onclick=()=>{camera.waiting=true;camera.locked=false;camera.stable=0;camera.motionFrames=0;camera.previous=null;msg('Re-armed · move dice before auto settlement.');};
+      $cam('cameraArm').onclick=()=>{camera.analysisGeneration++;camera.scanning=false;terminateVision();camera.waiting=true;camera.locked=false;camera.stable=0;camera.motionFrames=0;camera.previous=null;msg('Re-armed · move dice before auto settlement.');};
       $cam('cameraStart').onclick=async()=>{
-        if(state.isRolling||camera.starting)return;stopCamera();loadCV();
+        if(state.isRolling||camera.starting)return;stopCamera();
+        if(typeof Worker==='undefined'){msg('Background worker unavailable. Use Chrome/Safari or manual entry.');return;}
         if(!navigator.mediaDevices?.getUserMedia){msg('Camera unavailable. Open HTTPS in Chrome/Safari and allow camera permission.');return;}
         const epoch=camera.epoch;camera.starting=true;
         try{
@@ -2329,13 +2345,13 @@ function diceVision(data,w,h,cvApi=null){
           disarmVirtual();el.btnRoll.disabled=true;msg('Camera ready · position dice, DETECT NOW to preview or roll dice.');camera.raf=requestAnimationFrame(scanCamera);
         }catch(e){if(epoch===camera.epoch){stopCamera();msg('Camera permission/error: '+e.message);}}finally{if(epoch===camera.epoch)camera.starting=false;}
       };
-      $cam('cameraDetect').onclick=()=>{
-        manualEditing=false;
-        try{const src=camera.active?video:$cam('cameraPhoto');const im=capture(src);if(!im){msg('Start camera or load a test photo first.');return;}const r=recognize(im);populate(r);msg(r.valid?'DETECTED · preview only. APPLY NEW RESULT to settle.':r.debug.reason);}
-        catch(e){msg('Detect failed: '+e.message);}
+      $cam('cameraDetect').onclick=async()=>{
+        if(camera.scanning){msg('Scan busy · try again shortly.');return;}camera.scanning=true;const generation=camera.analysisGeneration;manualEditing=false;
+        try{const src=camera.active?video:$cam('cameraPhoto');const im=capture(src);if(!im){msg('Start camera or load a test photo first.');return;}const r=await recognize(im,generation);if(!r)return;populate(r);msg(r.valid?'DETECTED · preview only. APPLY NEW RESULT to settle.':r.debug.reason);}
+        catch(e){if(generation===camera.analysisGeneration)msg('Detect failed: '+e.message);}finally{if(generation===camera.analysisGeneration)camera.scanning=false;}
       };
       $cam('cameraFile').onchange=e=>{
-        const file=e.target.files[0];if(!file)return;stopCamera();loadCV();
+        const file=e.target.files[0];if(!file)return;stopCamera();
         const photo=$cam('cameraPhoto'),url=URL.createObjectURL(file);photo.onload=()=>{URL.revokeObjectURL(url);video.hidden=true;photo.hidden=false;$cam('cameraDetect').click();};photo.onerror=()=>{URL.revokeObjectURL(url);msg('Cannot open image');};photo.src=url;
       };
       $cam('cameraApply').onclick=()=>{
